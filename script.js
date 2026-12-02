@@ -44,6 +44,7 @@ const els = {
   toolsDownloadToggle: document.getElementById('tools-download-toggle'),
   toolsDownloadList: document.getElementById('tools-download-list'),
   pfFormDownloadLink: document.getElementById('pf-form-download-link'),
+  lookupSection: document.getElementById('lookup-section'),
   searchForm: document.getElementById('search-form'),
   clockAutocompleteWrap: document.getElementById('clock-autocomplete-wrap'),
   clockInput: document.getElementById('clock-input'),
@@ -125,8 +126,28 @@ function initClockAutocomplete() {
   });
 
   els.clockInput.addEventListener('focus', () => {
+    scrollLookupForKeyboard();
     if (els.clockInput.value.trim()) {
       updateClockSuggestions();
+    }
+  });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (!els.clockSuggestions.classList.contains('hidden')) {
+        positionClockSuggestions();
+      }
+    });
+    window.visualViewport.addEventListener('scroll', () => {
+      if (!els.clockSuggestions.classList.contains('hidden')) {
+        positionClockSuggestions();
+      }
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    if (!els.clockSuggestions.classList.contains('hidden')) {
+      positionClockSuggestions();
     }
   });
 
@@ -162,6 +183,47 @@ function initClockAutocomplete() {
       hideClockSuggestions();
     }
   });
+}
+
+function scrollLookupForKeyboard() {
+  if (window.innerWidth >= 900 || !els.lookupSection) {
+    return;
+  }
+  setTimeout(() => {
+    if (document.activeElement === els.clockInput) {
+      els.lookupSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        if (!els.clockSuggestions.classList.contains('hidden')) {
+          positionClockSuggestions();
+        }
+      }, 220);
+    }
+  }, 140);
+}
+
+function positionClockSuggestions() {
+  if (!els.clockAutocompleteWrap || !els.clockSuggestions) {
+    return;
+  }
+
+  const vv = window.visualViewport;
+  const visibleTop = vv ? vv.offsetTop : 0;
+  const visibleHeight = vv ? vv.height : window.innerHeight;
+  const visibleBottom = visibleTop + visibleHeight;
+
+  const rect = els.clockAutocompleteWrap.getBoundingClientRect();
+  const topbar = document.querySelector('.topbar');
+  const topbarBottom = topbar ? topbar.getBoundingClientRect().bottom : 50;
+
+  const spaceBelow = visibleBottom - rect.bottom - 10;
+  const spaceAbove = rect.top - Math.max(visibleTop, topbarBottom) - 10;
+
+  const shouldFlipAbove = spaceBelow < 150 && spaceAbove > spaceBelow;
+  els.clockSuggestions.classList.toggle('is-above', shouldFlipAbove);
+
+  const available = shouldFlipAbove ? spaceAbove : spaceBelow;
+  const clampedMaxHeight = Math.max(112, Math.min(230, Math.floor(available)));
+  els.clockSuggestions.style.maxHeight = clampedMaxHeight + 'px';
 }
 
 async function loadSheetReferenceData() {
@@ -338,6 +400,7 @@ function updateClockSuggestions() {
 
   showElement(els.clockSuggestions);
   els.clockInput.setAttribute('aria-expanded', 'true');
+  positionClockSuggestions();
 }
 
 function setActiveSuggestion(index) {
