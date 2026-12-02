@@ -77,9 +77,11 @@ Mobile-first web portal for **G4S Provident Fund Inclusion (G4S Cumilla Branch)*
 
 ---
 
-## How Spreadsheet Formulas Are Protected
+## How Eligibility & Spreadsheet Formulas Work
 
 - **Lookup** reads only `Data!B2:E272` (and joining-date fallback `Data!C297:E528`). Email and password columns in `Data` are never read or sent to the browser.
+- **Active PF Member Check** checks the `PFactivated` tab (`Clock` column). Existing PF members see their status and cannot submit again.
+- **Eligibility Check** verifies a valid Joining Date and at least **1 year of service** (counted up to the last day of the current month). Missing joining dates or service under 1 year display available info only with the Submit button disabled.
 - **Confirm & Save** writes **only** the Clock Number into the first empty cell of `List!B4:B150`. All existing formulas in `List` Columns `C:G` (`Name`, `Rank`, `Effective Date`, `Joining Date`, `Service till 31-Dec-2026`) calculate automatically without being modified.
 - **Duplicate Prevention** checks `List!B4:B150` on the server before saving.
 - **Submission Log** automatically records `Submission ID`, `Clock Number`, `SL`, `List Row`, and exact server timestamp inside a hidden `_SubmissionLogs` sheet.

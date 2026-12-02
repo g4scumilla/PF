@@ -1,5 +1,5 @@
 /**
- * Clock Number Information Portal — Frontend Logic (Vanilla JavaScript)
+ * Provident Fund Inclusion Portal — Frontend Logic (Vanilla JavaScript)
  *
  * STEP 4 OF DEPLOYMENT:
  * Replace the placeholder string below with your deployed Google Apps Script Web App URL
@@ -14,6 +14,7 @@ const PLACEHOLDER_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 const state = {
   currentClock: '',
   currentRecord: null,
+  canSubmit: false,
   alreadySubmitted: false,
   isSearching: false,
   isSaving: false,
@@ -69,7 +70,13 @@ function init() {
   const brandLogoImg = document.getElementById('brand-logo-img');
   const brandLogoFallback = document.getElementById('brand-logo-fallback');
   if (brandLogoImg && brandLogoFallback) {
+    let triedPublicPath = false;
     brandLogoImg.addEventListener('error', () => {
+      if (!triedPublicPath) {
+        triedPublicPath = true;
+        brandLogoImg.src = './public/assets/aistudio/images__1__44af763e.png';
+        return;
+      }
       brandLogoImg.classList.add('hidden');
       brandLogoFallback.classList.remove('hidden');
     });
@@ -251,14 +258,13 @@ function renderPreview(data) {
   els.labelServiceLength.textContent = 'Service till ' + (data.serviceEndDate || state.serviceEndDate);
   els.valServiceLength.textContent = rec.serviceLength || '';
 
-  if (data.alreadySubmitted) {
-    const slText = data.existingSl ? ' (SL ' + data.existingSl + ')' : '';
-    els.duplicateWarningText.textContent =
-      'Clock Number "' +
-      rec.clock +
-      '" has already been submitted' +
-      slText +
-      '. Duplicate submissions are not allowed.';
+  const eligibility = resolveClientEligibility(data, rec);
+  state.canSubmit = eligibility.canSubmit;
+
+  els.duplicateWarning.classList.remove('status-warning', 'status-info', 'status-error');
+  if (!eligibility.canSubmit) {
+    els.duplicateWarning.classList.add(eligibility.bannerClass);
+    els.duplicateWarningText.textContent = eligibility.message;
     showElement(els.duplicateWarning);
     els.confirmSaveBtn.disabled = true;
   } else {
@@ -272,8 +278,76 @@ function renderPreview(data) {
   els.previewSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+function resolveClientEligibility(data, rec) {
+  if (data.eligibilityStatus === 'ALREADY_PF_MEMBER' || data.isPfMember) {
+    return {
+      canSubmit: false,
+      bannerClass: 'status-info',
+      message:
+        data.eligibilityMessage ||
+        'This employee (Clock Number "' + rec.clock + '") is already a Provident Fund member.'
+    };
+  }
+
+  if (data.eligibilityStatus === 'DUPLICATE' || data.alreadySubmitted) {
+    const slText = data.existingSl ? ' (SL ' + data.existingSl + ')' : '';
+    return {
+      canSubmit: false,
+      bannerClass: 'status-warning',
+      message:
+        data.eligibilityMessage ||
+        'Clock Number "' +
+          rec.clock +
+          '" has already been submitted' +
+          slText +
+          '. Duplicate submissions are not allowed.'
+    };
+  }
+
+  if (data.eligibilityStatus === 'MISSING_JOINING_DATE' || !String(rec.joiningDate || '').trim()) {
+    return {
+      canSubmit: false,
+      bannerClass: 'status-warning',
+      message:
+        data.eligibilityMessage ||
+        'Available information shown only. Joining date was not found, so submission is disabled.'
+    };
+  }
+
+  const serviceYearsMatch = String(rec.serviceLength || '').trim().match(/^(\d+)\s*Y/i);
+  const serviceYears = serviceYearsMatch ? parseInt(serviceYearsMatch[1], 10) : null;
+  if (
+    data.eligibilityStatus === 'NOT_ELIGIBLE_SERVICE_LENGTH' ||
+    (serviceYears !== null && serviceYears < 1)
+  ) {
+    return {
+      canSubmit: false,
+      bannerClass: 'status-error',
+      message:
+        data.eligibilityMessage ||
+        'Your service length is ' +
+          rec.serviceLength +
+          ' (less than 1 year). You are not yet eligible for Provident Fund inclusion.'
+    };
+  }
+
+  if (data.canSubmit === false) {
+    return {
+      canSubmit: false,
+      bannerClass: 'status-warning',
+      message: data.eligibilityMessage || 'Submission is currently disabled for this record.'
+    };
+  }
+
+  return {
+    canSubmit: true,
+    bannerClass: 'status-info',
+    message: ''
+  };
+}
+
 async function handleConfirmSave() {
-  if (state.isSaving || state.isSearching || state.alreadySubmitted || !state.currentClock) {
+  if (state.isSaving || state.isSearching || !state.canSubmit || !state.currentClock) {
     return;
   }
 
@@ -294,8 +368,22 @@ async function handleConfirmSave() {
 
     if (!data || data.ok !== true) {
       const message = (data && data.message) || 'Submission failed. Please try again.';
-      if (data && data.code === 'DUPLICATE') {
-        state.alreadySubmitted = true;
+      const blockingCodes = [
+        'DUPLICATE',
+        'ALREADY_PF_MEMBER',
+        'MISSING_JOINING_DATE',
+        'NOT_ELIGIBLE_SERVICE_LENGTH'
+      ];
+      if (data && blockingCodes.includes(data.code)) {
+        state.canSubmit = false;
+        els.duplicateWarning.classList.remove('status-warning', 'status-info', 'status-error');
+        els.duplicateWarning.classList.add(
+          data.code === 'ALREADY_PF_MEMBER'
+            ? 'status-info'
+            : data.code === 'NOT_ELIGIBLE_SERVICE_LENGTH'
+              ? 'status-error'
+              : 'status-warning'
+        );
         els.duplicateWarningText.textContent = message;
         showElement(els.duplicateWarning);
         els.confirmSaveBtn.disabled = true;
@@ -334,12 +422,15 @@ function renderSuccess(data) {
 function resetToSearch() {
   state.currentClock = '';
   state.currentRecord = null;
+  state.canSubmit = false;
   state.alreadySubmitted = false;
 
   els.clockInput.value = '';
   hideElement(els.lookupError);
   hideElement(els.submitError);
   hideElement(els.duplicateWarning);
+  els.duplicateWarning.classList.remove('status-info', 'status-error');
+  els.duplicateWarning.classList.add('status-warning');
   hideElement(els.previewSection);
   hideElement(els.successSection);
   els.confirmSaveBtn.disabled = false;
@@ -387,7 +478,7 @@ function setSearchingState(active) {
 
 function setSavingState(active) {
   state.isSaving = active;
-  els.confirmSaveBtn.disabled = active || state.alreadySubmitted;
+  els.confirmSaveBtn.disabled = active || !state.canSubmit;
   els.cancelBtn.disabled = active;
   els.confirmSaveLabel.textContent = active ? 'Saving...' : 'Confirm & Save';
   if (active) {

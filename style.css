@@ -599,6 +599,19 @@ body {
   color: var(--warning-text);
 }
 
+.status-info {
+  margin-top: 0;
+  margin-bottom: 10px;
+  background-color: var(--accent-blue-soft);
+  border-color: var(--border-blue);
+  color: var(--accent-blue-hover);
+}
+
+#duplicate-warning.status-box {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
 .inline-feedback {
   margin: 8px 0 0;
   font-size: 0.82rem;

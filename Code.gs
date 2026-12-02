@@ -1,9 +1,10 @@
 /**
- * G4S Cumilla Branch — Provident Fund Inclusion
+ * G4S Cumilla Branch — Provident Fund Inclusion Portal
  * Google Apps Script Backend (Code.gs)
  *
  * Connected Spreadsheet ID: 1FhK4ToZEr7UXfFcK4k-vszPcmw01ix3yuAzCL0s25ns
  * Source Tab: "Data" (A1:F271 primary employee directory; C297:E528 joining-date fallback)
+ * Active PF Members Tab: "PFactivated" (Clock column B, rows 4+)
  * Destination Tab: "List" (Rows 4..150, SL 1..147; writes ONLY Clock Number into Column B)
  * Log Tab: "_SubmissionLogs" (auto-created hidden sheet for Submission IDs & server timestamps)
  */
@@ -11,17 +12,16 @@
 const CONFIG = {
   SPREADSHEET_ID: '1FhK4ToZEr7UXfFcK4k-vszPcmw01ix3yuAzCL0s25ns',
   SOURCE_SHEET_NAME: 'Data',
+  PF_ACTIVATED_SHEET_NAME: 'PFactivated',
   DEST_SHEET_NAME: 'List',
   LOG_SHEET_NAME: '_SubmissionLogs',
   DEST_START_ROW: 4,
   DEST_END_ROW: 150,
   EFFECTIVE_DATE_LABEL: '01-Jan-2027',
+  MIN_SERVICE_YEARS: 1,
   TIMEZONE: 'Asia/Dhaka'
 };
 
-/**
- * Handles GET requests (health check and optional lookup).
- */
 function doGet(e) {
   try {
     const params = (e && e.parameter) ? e.parameter : {};
@@ -31,7 +31,7 @@ function doGet(e) {
       const endOfMonth = getEndOfCurrentMonth_();
       return jsonResponse_({
         ok: true,
-        service: 'Clock Number Information Portal API',
+        service: 'G4S Provident Fund Inclusion Portal API',
         status: 'ready',
         serviceEndDate: formatDisplayDate_(endOfMonth)
       });
@@ -55,10 +55,6 @@ function doGet(e) {
   }
 }
 
-/**
- * Handles POST requests from the GitHub Pages frontend.
- * Uses text/plain or application/json body to support cross-origin fetch cleanly.
- */
 function doPost(e) {
   try {
     const payload = parseRequestBody_(e);
@@ -86,9 +82,6 @@ function doPost(e) {
   }
 }
 
-/**
- * Looks up an exact Clock Number in "Data" without saving anything.
- */
 function handleLookup_(rawClock) {
   const clock = normalizeClockInput_(rawClock);
   if (!clock) {
@@ -110,15 +103,19 @@ function handleLookup_(rawClock) {
     };
   }
 
-  const existingSlot = findExistingSubmissionInList_(ss, clock);
+  const status = evaluateEligibility_(ss, employee);
   const endOfMonth = getEndOfCurrentMonth_();
 
   return {
     ok: true,
     clock: employee.clock,
-    alreadySubmitted: Boolean(existingSlot),
-    existingSl: existingSlot ? existingSlot.sl : null,
-    existingRow: existingSlot ? existingSlot.row : null,
+    isPfMember: status.isPfMember,
+    alreadySubmitted: status.alreadySubmitted,
+    existingSl: status.existingSl,
+    existingRow: status.existingRow,
+    canSubmit: status.canSubmit,
+    eligibilityStatus: status.code,
+    eligibilityMessage: status.message,
     serviceEndDate: formatDisplayDate_(endOfMonth),
     record: {
       clock: employee.clock,
@@ -131,11 +128,6 @@ function handleLookup_(rawClock) {
   };
 }
 
-/**
- * Validates again on the server, prevents duplicates, writes ONLY the Clock Number
- * into the first empty slot of List!B4:B150 so all existing formulas calculate automatically,
- * and records the submission in _SubmissionLogs.
- */
 function handleSubmit_(rawClock) {
   const clock = normalizeClockInput_(rawClock);
   if (!clock) {
@@ -161,14 +153,14 @@ function handleSubmit_(rawClock) {
       };
     }
 
-    const existingSlot = findExistingSubmissionInList_(ss, clock);
-    if (existingSlot) {
+    const status = evaluateEligibility_(ss, employee);
+    if (!status.canSubmit) {
       return {
         ok: false,
-        code: 'DUPLICATE',
-        message: 'Clock Number "' + clock + '" has already been submitted (SL ' + existingSlot.sl + ').',
-        existingSl: existingSlot.sl,
-        existingRow: existingSlot.row
+        code: status.code,
+        message: status.message,
+        existingSl: status.existingSl,
+        existingRow: status.existingRow
       };
     }
 
@@ -242,8 +234,134 @@ function handleSubmit_(rawClock) {
 }
 
 /**
- * Searches the Data sheet primary table (rows 2..272) for an exact Clock match,
- * and reads ONLY safe employee fields (Clock, Name, Designation, Joining Date).
+ * Evaluates all PF eligibility rules on the server:
+ * 1. Already active in PFactivated tab
+ * 2. Already submitted in List tab
+ * 3. Missing Joining Date
+ * 4. Service length less than 1 year
+ */
+function evaluateEligibility_(ss, employee) {
+  const pfMemberMatch = findInPfActivated_(ss, employee.clock);
+  if (pfMemberMatch) {
+    return {
+      canSubmit: false,
+      isPfMember: true,
+      alreadySubmitted: false,
+      existingSl: null,
+      existingRow: null,
+      code: 'ALREADY_PF_MEMBER',
+      message: 'This employee (Clock Number "' + employee.clock + '") is already a Provident Fund member.'
+    };
+  }
+
+  const existingSlot = findExistingSubmissionInList_(ss, employee.clock);
+  if (existingSlot) {
+    return {
+      canSubmit: false,
+      isPfMember: false,
+      alreadySubmitted: true,
+      existingSl: existingSlot.sl,
+      existingRow: existingSlot.row,
+      code: 'DUPLICATE',
+      message: 'Clock Number "' + employee.clock + '" has already been submitted (SL ' + existingSlot.sl + ').'
+    };
+  }
+
+  if (!employee.hasJoiningDate) {
+    return {
+      canSubmit: false,
+      isPfMember: false,
+      alreadySubmitted: false,
+      existingSl: null,
+      existingRow: null,
+      code: 'MISSING_JOINING_DATE',
+      message: 'Available information shown only. Joining date was not found, so submission is disabled.'
+    };
+  }
+
+  if (employee.serviceYears < CONFIG.MIN_SERVICE_YEARS) {
+    return {
+      canSubmit: false,
+      isPfMember: false,
+      alreadySubmitted: false,
+      existingSl: null,
+      existingRow: null,
+      code: 'NOT_ELIGIBLE_SERVICE_LENGTH',
+      message:
+        'Your service length is ' +
+        employee.serviceLength +
+        ' (less than 1 year). You are not yet eligible for Provident Fund inclusion.'
+    };
+  }
+
+  return {
+    canSubmit: true,
+    isPfMember: false,
+    alreadySubmitted: false,
+    existingSl: null,
+    existingRow: null,
+    code: 'ELIGIBLE',
+    message: ''
+  };
+}
+
+/**
+ * Checks the "PFactivated" tab for an active PF member Clock Number.
+ * Finds the "Clock" header column automatically (Column B in current sheet)
+ * and scans all rows below it.
+ */
+function findInPfActivated_(ss, clock) {
+  const pfSheet = ss.getSheetByName(CONFIG.PF_ACTIVATED_SHEET_NAME);
+  if (!pfSheet) {
+    return null;
+  }
+
+  const lastRow = pfSheet.getLastRow();
+  if (lastRow < 1) {
+    return null;
+  }
+
+  const lastCol = Math.min(Math.max(pfSheet.getLastColumn(), 2), 10);
+  const scanRows = Math.min(lastRow, 10);
+  const headerSample = pfSheet.getRange(1, 1, scanRows, lastCol).getDisplayValues();
+
+  let clockCol = 2; // Default Column B based on inspected PFactivated sheet
+  let startRow = 4; // Default Row 4 based on inspected PFactivated sheet
+
+  for (let r = 0; r < headerSample.length; r++) {
+    for (let c = 0; c < headerSample[r].length; c++) {
+      const cellText = String(headerSample[r][c] || '').trim().toLowerCase();
+      if (cellText === 'clock' || cellText === 'clock number' || cellText === 'employee numbers') {
+        clockCol = c + 1;
+        startRow = r + 2;
+        break;
+      }
+    }
+    if (startRow === r + 2) {
+      break;
+    }
+  }
+
+  if (lastRow < startRow) {
+    return null;
+  }
+
+  const clockValues = pfSheet.getRange(startRow, clockCol, lastRow - startRow + 1, 1).getDisplayValues();
+  for (let i = 0; i < clockValues.length; i++) {
+    const val = String(clockValues[i][0] || '').trim();
+    if (val !== '' && val === clock) {
+      return {
+        row: startRow + i,
+        clock: val
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Searches the Data sheet primary table (rows 2..272) for an exact Clock match.
  * Never reads or exposes sensitive email/password columns in rows 296+.
  */
 function findEmployeeByClock_(ss, clock) {
@@ -258,7 +376,7 @@ function findEmployeeByClock_(ss, clock) {
   }
 
   const rowCount = lastRow - 1;
-  const range = dataSheet.getRange(2, 2, rowCount, 4); // B2:E{lastRow} -> Clock, Name, Designation, Joining
+  const range = dataSheet.getRange(2, 2, rowCount, 4); // B2:E{lastRow}
   const displayValues = range.getDisplayValues();
   const rawValues = range.getValues();
 
@@ -295,7 +413,7 @@ function findEmployeeByClock_(ss, clock) {
 
   const joiningDate = joiningDateObj ? formatDisplayDate_(joiningDateObj) : '';
   const endOfMonth = getEndOfCurrentMonth_();
-  const serviceLength = joiningDateObj ? calculateDatedifString_(joiningDateObj, endOfMonth) : '';
+  const serviceDiff = joiningDateObj ? calculateDatedifParts_(joiningDateObj, endOfMonth) : null;
 
   return {
     clock: displayClock,
@@ -304,14 +422,12 @@ function findEmployeeByClock_(ss, clock) {
     rank: rank,
     effectiveDate: effectiveDate,
     joiningDate: joiningDate,
-    serviceLength: serviceLength
+    hasJoiningDate: Boolean(joiningDateObj),
+    serviceYears: serviceDiff ? serviceDiff.years : -1,
+    serviceLength: serviceDiff ? serviceDiff.formatted : ''
   };
 }
 
-/**
- * Matches List!F4's secondary VLOOKUP fallback (Data!C297:E528) for Joining Date ONLY.
- * Does not touch or expose columns F:L.
- */
 function findFallbackJoiningDate_(dataSheet, clock) {
   const maxRow = dataSheet.getLastRow();
   if (maxRow < 297) {
@@ -331,9 +447,6 @@ function findFallbackJoiningDate_(dataSheet, clock) {
   return null;
 }
 
-/**
- * Checks List!B4:B150 for an already-submitted Clock Number.
- */
 function findExistingSubmissionInList_(ss, clock) {
   const destSheet = ss.getSheetByName(CONFIG.DEST_SHEET_NAME);
   if (!destSheet) {
@@ -355,9 +468,6 @@ function findExistingSubmissionInList_(ss, clock) {
   return null;
 }
 
-/**
- * Finds the first empty Clock cell in List!B4:B150.
- */
 function findFirstEmptySlotInList_(destSheet) {
   const numRows = CONFIG.DEST_END_ROW - CONFIG.DEST_START_ROW + 1;
   const slAndClock = destSheet.getRange(CONFIG.DEST_START_ROW, 1, numRows, 2).getDisplayValues();
@@ -375,9 +485,6 @@ function findFirstEmptySlotInList_(destSheet) {
   return null;
 }
 
-/**
- * Creates (if needed) and appends to the hidden _SubmissionLogs tab.
- */
 function appendSubmissionLog_(ss, entry) {
   let logSheet = ss.getSheetByName(CONFIG.LOG_SHEET_NAME);
   if (!logSheet) {
@@ -405,9 +512,6 @@ function appendSubmissionLog_(ss, entry) {
   logSheet.getRange(nextRow, 7).setValue(entry.submittedAtDisplay);
 }
 
-/**
- * Helpers
- */
 function normalizeClockInput_(rawClock) {
   if (rawClock === null || rawClock === undefined) {
     return '';
@@ -442,23 +546,19 @@ function getEndOfCurrentMonth_() {
   const todayStr = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
   const parts = todayStr.split('-');
   const year = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10); // 1-12
-  return new Date(year, month, 0); // Day 0 of next month = last day of current month
+  const month = parseInt(parts[1], 10);
+  return new Date(year, month, 0);
 }
 
 function formatDisplayDate_(dateObj) {
   return Utilities.formatDate(dateObj, Session.getScriptTimeZone(), 'dd-MMM-yyyy');
 }
 
-/**
- * Mirrors Google Sheets DATEDIF(start, end, "Y" / "YM" / "MD")
- * formatted as: "23 Y, 5 M & 2 D"
- */
-function calculateDatedifString_(startDate, endDate) {
+function calculateDatedifParts_(startDate, endDate) {
   const s = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   const e = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
   if (e < s) {
-    return '';
+    return null;
   }
 
   let years = e.getFullYear() - s.getFullYear();
@@ -476,7 +576,12 @@ function calculateDatedifString_(startDate, endDate) {
     months += 12;
   }
 
-  return years + ' Y, ' + months + ' M & ' + days + ' D';
+  return {
+    years: years,
+    months: months,
+    days: days,
+    formatted: years + ' Y, ' + months + ' M & ' + days + ' D'
+  };
 }
 
 function generateSubmissionId_(dateObj) {
