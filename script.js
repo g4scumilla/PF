@@ -29,7 +29,12 @@ const els = {
   endpointManageWrap: document.getElementById('endpoint-manage-wrap'),
   changeEndpointBtn: document.getElementById('change-endpoint-btn'),
 
-  topResetBtn: document.getElementById('top-reset-btn'),
+  toolsMenuWrap: document.getElementById('tools-menu-wrap'),
+  toolsMenuBtn: document.getElementById('tools-menu-btn'),
+  toolsDropdown: document.getElementById('tools-dropdown'),
+  toolsDownloadToggle: document.getElementById('tools-download-toggle'),
+  toolsDownloadList: document.getElementById('tools-download-list'),
+  pfFormDownloadLink: document.getElementById('pf-form-download-link'),
   searchForm: document.getElementById('search-form'),
   clockInput: document.getElementById('clock-input'),
   searchBtn: document.getElementById('search-btn'),
@@ -92,11 +97,67 @@ function init() {
   els.confirmSaveBtn.addEventListener('click', handleConfirmSave);
   els.cancelBtn.addEventListener('click', resetToSearch);
   els.anotherBtn.addEventListener('click', resetToSearch);
-  els.topResetBtn.addEventListener('click', resetToSearch);
+
+  initToolsMenu();
 
   els.clockInput.addEventListener('input', () => {
     hideElement(els.lookupError);
   });
+}
+
+function initToolsMenu() {
+  if (!els.toolsMenuBtn || !els.toolsDropdown || !els.toolsMenuWrap) {
+    return;
+  }
+
+  els.toolsMenuBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const isOpen = !els.toolsDropdown.classList.contains('hidden');
+    setToolsMenuOpen(!isOpen);
+  });
+
+  if (els.toolsDownloadToggle && els.toolsDownloadList) {
+    els.toolsDownloadToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const isExpanded = els.toolsDownloadToggle.getAttribute('aria-expanded') === 'true';
+      els.toolsDownloadToggle.setAttribute('aria-expanded', String(!isExpanded));
+      if (isExpanded) {
+        hideElement(els.toolsDownloadList);
+      } else {
+        showElement(els.toolsDownloadList);
+      }
+    });
+  }
+
+  if (els.pfFormDownloadLink) {
+    els.pfFormDownloadLink.addEventListener('click', () => {
+      setToolsMenuOpen(false);
+    });
+  }
+
+  document.addEventListener('click', (event) => {
+    if (!els.toolsMenuWrap.contains(event.target)) {
+      setToolsMenuOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      setToolsMenuOpen(false);
+    }
+  });
+}
+
+function setToolsMenuOpen(open) {
+  if (!els.toolsMenuBtn || !els.toolsDropdown) {
+    return;
+  }
+  els.toolsMenuBtn.setAttribute('aria-expanded', String(open));
+  if (open) {
+    showElement(els.toolsDropdown);
+  } else {
+    hideElement(els.toolsDropdown);
+  }
 }
 
 function getConfiguredUrl() {
