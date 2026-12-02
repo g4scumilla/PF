@@ -11,6 +11,8 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzwTmC2wL_QmHga
 const STORAGE_URL_KEY = 'g4s_pf_apps_script_url';
 const PLACEHOLDER_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
 
+const SPREADSHEET_ID = '1FhK4ToZEr7UXfFcK4k-vszPcmw01ix3yuAzCL0s25ns';
+
 const state = {
   currentClock: '',
   currentRecord: null,
@@ -18,7 +20,14 @@ const state = {
   alreadySubmitted: false,
   isSearching: false,
   isSaving: false,
-  serviceEndDate: getLocalEndOfMonthLabel()
+  serviceEndDate: getLocalEndOfMonthLabel(),
+  directory: [],
+  directoryLoaded: false,
+  pfActivatedSet: new Set(),
+  pfActivatedLoaded: false,
+  sheetSyncPromise: null,
+  activeSuggestionIndex: -1,
+  currentSuggestions: []
 };
 
 const els = {
@@ -36,7 +45,9 @@ const els = {
   toolsDownloadList: document.getElementById('tools-download-list'),
   pfFormDownloadLink: document.getElementById('pf-form-download-link'),
   searchForm: document.getElementById('search-form'),
+  clockAutocompleteWrap: document.getElementById('clock-autocomplete-wrap'),
   clockInput: document.getElementById('clock-input'),
+  clockSuggestions: document.getElementById('clock-suggestions'),
   searchBtn: document.getElementById('search-btn'),
   searchBtnLabel: document.getElementById('search-btn-label'),
 
@@ -99,10 +110,267 @@ function init() {
   els.anotherBtn.addEventListener('click', resetToSearch);
 
   initToolsMenu();
+  initClockAutocomplete();
+  state.sheetSyncPromise = loadSheetReferenceData();
+}
+
+function initClockAutocomplete() {
+  if (!els.clockInput || !els.clockSuggestions || !els.clockAutocompleteWrap) {
+    return;
+  }
 
   els.clockInput.addEventListener('input', () => {
     hideElement(els.lookupError);
+    updateClockSuggestions();
   });
+
+  els.clockInput.addEventListener('focus', () => {
+    if (els.clockInput.value.trim()) {
+      updateClockSuggestions();
+    }
+  });
+
+  els.clockInput.addEventListener('keydown', (event) => {
+    if (els.clockSuggestions.classList.contains('hidden') || state.currentSuggestions.length === 0) {
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const next = (state.activeSuggestionIndex + 1) % state.currentSuggestions.length;
+      setActiveSuggestion(next);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const prev =
+        state.activeSuggestionIndex <= 0
+          ? state.currentSuggestions.length - 1
+          : state.activeSuggestionIndex - 1;
+      setActiveSuggestion(prev);
+    } else if (event.key === 'Enter' && state.activeSuggestionIndex >= 0) {
+      event.preventDefault();
+      const chosen = state.currentSuggestions[state.activeSuggestionIndex];
+      if (chosen) {
+        selectSuggestion(chosen.clock);
+      }
+    } else if (event.key === 'Escape') {
+      hideClockSuggestions();
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!els.clockAutocompleteWrap.contains(event.target)) {
+      hideClockSuggestions();
+    }
+  });
+}
+
+async function loadSheetReferenceData() {
+  const dataUrl =
+    'https://docs.google.com/spreadsheets/d/' +
+    SPREADSHEET_ID +
+    '/gviz/tq?tqx=out:json&headers=0&sheet=' +
+    encodeURIComponent('Data') +
+    '&range=B2:D271';
+
+  const pfUrl =
+    'https://docs.google.com/spreadsheets/d/' +
+    SPREADSHEET_ID +
+    '/gviz/tq?tqx=out:json&headers=0&sheet=' +
+    encodeURIComponent('PFactivated') +
+    '&range=B4:B1000';
+
+  const [dirResult, pfResult] = await Promise.allSettled([
+    fetchGvizRows(dataUrl),
+    fetchGvizRows(pfUrl)
+  ]);
+
+  if (dirResult.status === 'fulfilled') {
+    const entries = [];
+    for (const row of dirResult.value) {
+      const cells = row && row.c ? row.c : [];
+      const clock = cleanGvizCell(cells[0]);
+      const name = cleanGvizCell(cells[1]);
+      const rank = cleanGvizCell(cells[2]);
+      if (!clock) {
+        if (rank === 'Grand Total') break;
+        continue;
+      }
+      entries.push({
+        clock: clock,
+        name: name,
+        rank: rank,
+        clockLower: clock.toLowerCase(),
+        nameLower: name.toLowerCase()
+      });
+    }
+    state.directory = entries;
+    state.directoryLoaded = true;
+    if (document.activeElement === els.clockInput && els.clockInput.value.trim()) {
+      updateClockSuggestions();
+    }
+  }
+
+  if (pfResult.status === 'fulfilled') {
+    const set = new Set();
+    for (const row of pfResult.value) {
+      const cells = row && row.c ? row.c : [];
+      const clock = cleanGvizCell(cells[0]);
+      if (clock) {
+        set.add(clock);
+      }
+    }
+    state.pfActivatedSet = set;
+    state.pfActivatedLoaded = true;
+  }
+}
+
+async function fetchGvizRows(url) {
+  const response = await fetch(url, {
+    method: 'GET',
+    mode: 'cors',
+    referrerPolicy: 'no-referrer'
+  });
+  if (!response.ok) {
+    throw new Error('HTTP ' + response.status);
+  }
+  const text = await response.text();
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start === -1 || end === -1) {
+    throw new Error('Invalid gviz payload');
+  }
+  const json = JSON.parse(text.slice(start, end + 1));
+  if (!json || !json.table || !Array.isArray(json.table.rows)) {
+    return [];
+  }
+  return json.table.rows;
+}
+
+function cleanGvizCell(cell) {
+  if (!cell) return '';
+  const raw = cell.f !== undefined && cell.f !== null ? cell.f : cell.v;
+  const val = String(raw === null || raw === undefined ? '' : raw).trim();
+  if (!val || val === '#N/A' || val === '#VALUE!' || val === '#REF!' || val === '#NAME?' || val === '#ERROR!') {
+    return '';
+  }
+  return val;
+}
+
+function updateClockSuggestions() {
+  const query = els.clockInput.value.trim().toLowerCase();
+  if (!query || !state.directoryLoaded || state.directory.length === 0) {
+    hideClockSuggestions();
+    return;
+  }
+
+  const prefixMatches = [];
+  const containsMatches = [];
+  const nameMatches = [];
+
+  for (const item of state.directory) {
+    if (item.clockLower.startsWith(query)) {
+      prefixMatches.push(item);
+    } else if (item.clockLower.includes(query)) {
+      containsMatches.push(item);
+    } else if (item.nameLower.includes(query)) {
+      nameMatches.push(item);
+    }
+  }
+
+  const matches = prefixMatches.concat(containsMatches, nameMatches).slice(0, 8);
+  if (matches.length === 0) {
+    hideClockSuggestions();
+    return;
+  }
+
+  state.currentSuggestions = matches;
+  state.activeSuggestionIndex = -1;
+  els.clockSuggestions.replaceChildren();
+
+  matches.forEach((item, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'suggestion-item';
+    btn.id = 'clock-suggestion-' + index;
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', 'false');
+
+    const main = document.createElement('span');
+    main.className = 'suggestion-main';
+
+    const clockBadge = document.createElement('span');
+    clockBadge.className = 'suggestion-clock';
+    clockBadge.textContent = item.clock;
+
+    const textWrap = document.createElement('span');
+    textWrap.className = 'suggestion-text';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'suggestion-name';
+    nameSpan.textContent = item.name || item.clock;
+
+    const rankSpan = document.createElement('span');
+    rankSpan.className = 'suggestion-rank';
+    rankSpan.textContent = item.rank || '';
+
+    textWrap.appendChild(nameSpan);
+    if (item.rank) {
+      textWrap.appendChild(rankSpan);
+    }
+
+    main.appendChild(clockBadge);
+    main.appendChild(textWrap);
+    btn.appendChild(main);
+
+    if (state.pfActivatedSet.has(item.clock)) {
+      const pfTag = document.createElement('span');
+      pfTag.className = 'suggestion-pf-tag';
+      pfTag.textContent = 'PF Member';
+      btn.appendChild(pfTag);
+    }
+
+    btn.addEventListener('click', () => {
+      selectSuggestion(item.clock);
+    });
+
+    els.clockSuggestions.appendChild(btn);
+  });
+
+  showElement(els.clockSuggestions);
+  els.clockInput.setAttribute('aria-expanded', 'true');
+}
+
+function setActiveSuggestion(index) {
+  const buttons = els.clockSuggestions.querySelectorAll('.suggestion-item');
+  buttons.forEach((btn, idx) => {
+    const active = idx === index;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+    if (active) {
+      els.clockInput.setAttribute('aria-activedescendant', btn.id);
+      btn.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  state.activeSuggestionIndex = index;
+}
+
+function hideClockSuggestions() {
+  state.currentSuggestions = [];
+  state.activeSuggestionIndex = -1;
+  if (els.clockSuggestions) {
+    hideElement(els.clockSuggestions);
+    els.clockSuggestions.replaceChildren();
+  }
+  if (els.clockInput) {
+    els.clockInput.setAttribute('aria-expanded', 'false');
+    els.clockInput.removeAttribute('aria-activedescendant');
+  }
+}
+
+function selectSuggestion(clock) {
+  els.clockInput.value = clock;
+  hideClockSuggestions();
+  performLookup(clock);
 }
 
 function initToolsMenu() {
@@ -252,11 +520,16 @@ async function handleSaveEndpoint(event) {
 
 async function handleLookupSubmit(event) {
   event.preventDefault();
+  hideClockSuggestions();
+  const clock = els.clockInput.value.trim();
+  await performLookup(clock);
+}
+
+async function performLookup(clock) {
   if (state.isSearching || state.isSaving) {
     return;
   }
 
-  const clock = els.clockInput.value.trim();
   hideElement(els.lookupError);
   hideElement(els.submitError);
 
@@ -279,6 +552,13 @@ async function handleLookupSubmit(event) {
   hideElement(els.successSection);
 
   try {
+    if (state.sheetSyncPromise) {
+      await Promise.race([
+        state.sheetSyncPromise,
+        new Promise((resolve) => setTimeout(resolve, 1500))
+      ]);
+    }
+
     const data = await callAppsScript(apiUrl, {
       action: 'lookup',
       clock: clock
@@ -340,7 +620,10 @@ function renderPreview(data) {
 }
 
 function resolveClientEligibility(data, rec) {
-  if (data.eligibilityStatus === 'ALREADY_PF_MEMBER' || data.isPfMember) {
+  const isClientPfMember =
+    state.pfActivatedLoaded && state.pfActivatedSet.has(String(rec.clock || '').trim());
+
+  if (data.eligibilityStatus === 'ALREADY_PF_MEMBER' || data.isPfMember || isClientPfMember) {
     return {
       canSubmit: false,
       bannerClass: 'status-info',
@@ -487,6 +770,7 @@ function resetToSearch() {
   state.alreadySubmitted = false;
 
   els.clockInput.value = '';
+  hideClockSuggestions();
   hideElement(els.lookupError);
   hideElement(els.submitError);
   hideElement(els.duplicateWarning);

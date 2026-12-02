@@ -222,36 +222,49 @@
 
             <form id="search-form" class="search-form" novalidate>
               <label for="clock-input" class="field-label">Enter Clock Number</label>
-              <div class="input-action-row">
-                <div class="input-icon-wrap">
-                  <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M4 9h16"></path>
-                    <path d="M4 15h16"></path>
-                    <path d="M10 3 8 21"></path>
-                    <path d="M16 3l-2 18"></path>
-                  </svg>
-                  <input
-                    id="clock-input"
-                    name="clock"
-                    type="text"
-                    inputmode="numeric"
-                    pattern="[0-9]*"
-                    enterkeyhint="search"
-                    autocomplete="off"
-                    autocapitalize="off"
-                    spellcheck="false"
-                    class="text-input text-input-with-icon mono-input"
-                    placeholder="e.g. 7147 or 38075"
-                    aria-describedby="clock-hint"
-                  />
+              <div class="clock-autocomplete-wrap" id="clock-autocomplete-wrap">
+                <div class="input-action-row">
+                  <div class="input-icon-wrap">
+                    <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M4 9h16"></path>
+                      <path d="M4 15h16"></path>
+                      <path d="M10 3 8 21"></path>
+                      <path d="M16 3l-2 18"></path>
+                    </svg>
+                    <input
+                      id="clock-input"
+                      name="clock"
+                      type="text"
+                      inputmode="numeric"
+                      pattern="[0-9]*"
+                      enterkeyhint="search"
+                      autocomplete="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded="false"
+                      aria-controls="clock-suggestions"
+                      class="text-input text-input-with-icon mono-input"
+                      placeholder="e.g. 7147 or 38075"
+                      aria-describedby="clock-hint"
+                    />
+                  </div>
+                  <button type="submit" id="search-btn" class="btn btn-primary">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <path d="m21 21-4.3-4.3"></path>
+                    </svg>
+                    <span id="search-btn-label">Search</span>
+                  </button>
                 </div>
-                <button type="submit" id="search-btn" class="btn btn-primary">
-                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <path d="m21 21-4.3-4.3"></path>
-                  </svg>
-                  <span id="search-btn-label">Search</span>
-                </button>
+
+                <div
+                  id="clock-suggestions"
+                  class="clock-suggestions hidden"
+                  role="listbox"
+                  aria-label="Matching employees"
+                ></div>
               </div>
               <p id="clock-hint" class="field-hint">
                 <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
