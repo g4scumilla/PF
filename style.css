@@ -2,9 +2,9 @@
   --bg-canvas: #f1f5f9;
   --bg-surface: #ffffff;
   --bg-subtle: #f8fafc;
-  --border-hairline: #dbe4f0;
-  --border-strong: #bfcde0;
-  --border-blue: #93c5fd;
+  --border-hairline: #cbd5e1;
+  --border-strong: #94a3b8;
+  --border-blue: #60a5fa;
   --text-primary: #0f172a;
   --text-secondary: #334155;
   --text-muted: #64748b;
@@ -12,19 +12,19 @@
   --accent-blue-dark: #1d4ed8;
   --accent-blue-hover: #1e40af;
   --accent-blue-soft: #eff6ff;
-  --accent-blue-border: #bfdbfe;
+  --accent-blue-border: #93c5fd;
   --accent-indigo-soft: #eef2ff;
   --accent-indigo-text: #3730a3;
-  --accent-indigo-border: #c7d2fe;
+  --accent-indigo-border: #a5b4fc;
   --g4s-red: #d91b24;
   --error-bg: #fef2f2;
-  --error-border: #fca5a5;
+  --error-border: #f87171;
   --error-text: #991b1b;
   --warning-bg: #fffbeb;
-  --warning-border: #fcd34d;
+  --warning-border: #fbbf24;
   --warning-text: #92400e;
   --success-bg: #ecfdf5;
-  --success-border: #6ee7b7;
+  --success-border: #34d399;
   --success-text: #065f46;
   --success-strong: #059669;
   --radius-card: 15px;
@@ -80,7 +80,7 @@ body {
   z-index: 30;
   background-color: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
-  border-bottom: 1.5px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
   flex-shrink: 0;
 }
 
@@ -107,7 +107,7 @@ body {
   max-width: 68px;
   padding: 2px 4px;
   border-radius: 7px;
-  border: 1.5px solid var(--border-hairline);
+  border: 2px solid var(--border-strong);
   background-color: #ffffff;
   object-fit: contain;
   display: block;
@@ -115,7 +115,7 @@ body {
 }
 
 .brand-divider {
-  width: 1.5px;
+  width: 2px;
   height: 20px;
   background-color: var(--border-strong);
   flex-shrink: 0;
@@ -194,7 +194,7 @@ body {
   min-height: 36px;
   padding: 6px 10px;
   border-radius: 9px;
-  border: 1.5px solid var(--border-blue);
+  border: 2px solid var(--border-blue);
   background-color: var(--accent-blue-soft);
   color: var(--accent-blue-dark);
   font-family: var(--font-sans);
@@ -236,7 +236,7 @@ body {
   margin-bottom: 10px;
   padding: 11px 14px;
   border-radius: var(--radius-card);
-  border: 1.5px solid var(--border-blue);
+  border: 2px solid var(--border-blue);
   background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
   box-shadow: var(--shadow-card);
 }
@@ -281,7 +281,7 @@ body {
   width: 52px;
   height: 52px;
   border-radius: 13px;
-  border: 1.5px solid var(--accent-blue-border);
+  border: 2px solid var(--accent-blue-border);
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
   color: #ffffff;
   display: flex;
@@ -327,7 +327,7 @@ body {
 /* Compact Cards */
 .card {
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-card);
   padding: 13px;
   box-shadow: var(--shadow-card);
@@ -338,7 +338,7 @@ body {
 }
 
 .card-preview {
-  border-color: #a5b4fc;
+  border-color: #818cf8;
 }
 
 .card-header-row {
@@ -347,7 +347,7 @@ body {
   gap: 9px;
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1.5px solid var(--border-hairline);
+  border-bottom: 2px solid var(--border-hairline);
 }
 
 .section-icon {
@@ -358,7 +358,7 @@ body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
 }
 
 .section-icon svg {
@@ -408,7 +408,7 @@ body {
   font-family: var(--font-mono);
   font-size: 0.8em;
   background-color: rgba(255, 255, 255, 0.85);
-  border: 1px solid var(--accent-blue-border);
+  border: 1.5px solid var(--accent-blue-border);
   padding: 1px 5px;
   border-radius: 5px;
 }
@@ -455,7 +455,7 @@ body {
   font-weight: 500;
   color: var(--text-primary);
   background-color: var(--bg-subtle);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-control);
   outline: none;
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
@@ -486,7 +486,7 @@ body {
   gap: 6px;
   margin: 8px 0 0;
   padding-top: 7px;
-  border-top: 1px dashed var(--border-hairline);
+  border-top: 1.5px dashed var(--border-strong);
   font-size: 0.76rem;
   color: var(--text-muted);
 }
@@ -507,7 +507,7 @@ body {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 120ms ease;
 }
 
@@ -567,7 +567,7 @@ body {
   margin-top: 10px;
   padding: 9px 11px;
   border-radius: var(--radius-control);
-  border: 1.5px solid transparent;
+  border: 2px solid transparent;
   font-size: 0.82rem;
   font-weight: 500;
 }
@@ -655,7 +655,7 @@ body {
   gap: 8px;
   padding: 8px 10px;
   background-color: var(--bg-subtle);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-control);
   min-height: 52px;
   transition: border-color 150ms ease, background-color 150ms ease;
@@ -672,7 +672,7 @@ body {
 
 .record-item-success {
   background-color: #f7fef9;
-  border-color: #86efac;
+  border-color: #4ade80;
 }
 
 .record-item-success:hover {
@@ -685,7 +685,7 @@ body {
   height: 26px;
   border-radius: 7px;
   background-color: var(--accent-blue-soft);
-  border: 1.5px solid var(--accent-blue-border);
+  border: 2px solid var(--accent-blue-border);
   color: var(--accent-blue-dark);
   display: inline-flex;
   align-items: center;
@@ -740,7 +740,7 @@ body {
   gap: 8px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1.5px solid var(--border-hairline);
+  border-top: 2px solid var(--border-hairline);
 }
 
 .action-bar-split {
@@ -761,7 +761,7 @@ body {
   padding: 10px 12px;
   margin-bottom: 10px;
   background-color: var(--success-bg);
-  border: 1.5px solid var(--success-border);
+  border: 2px solid var(--success-border);
   border-radius: var(--radius-control);
 }
 
@@ -827,7 +827,7 @@ body {
   padding: 8px;
   border-radius: var(--radius-control);
   background-color: var(--bg-subtle);
-  border: 1.5px solid var(--border-hairline);
+  border: 2px solid var(--border-strong);
 }
 
 .step-body {
@@ -846,7 +846,7 @@ body {
   font-weight: 700;
   color: #ffffff;
   background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  border: 1.5px solid #1e40af;
+  border: 2px solid #1e40af;
   border-radius: 7px;
   width: 24px;
   height: 24px;
@@ -877,7 +877,7 @@ body {
   padding: 8px 10px;
   border-radius: var(--radius-control);
   background-color: var(--accent-blue-soft);
-  border: 1.5px solid var(--border-blue);
+  border: 2px solid var(--border-blue);
 }
 
 .aside-note-icon {
@@ -885,7 +885,7 @@ body {
   height: 26px;
   border-radius: 7px;
   background-color: #ffffff;
-  border: 1.5px solid var(--accent-blue-border);
+  border: 2px solid var(--accent-blue-border);
   color: var(--accent-blue-dark);
   display: inline-flex;
   align-items: center;
@@ -946,7 +946,7 @@ body {
   gap: 5px 12px;
   padding: 6px 10px;
   background-color: var(--bg-surface);
-  border: 1.5px solid var(--border-strong);
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-control);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   font-size: 0.72rem;
@@ -967,7 +967,7 @@ body {
   height: 20px;
   border-radius: 6px;
   background-color: var(--accent-blue-soft);
-  border: 1.5px solid var(--accent-blue-border);
+  border: 2px solid var(--accent-blue-border);
   color: var(--accent-blue-dark);
   display: inline-flex;
   align-items: center;
@@ -993,7 +993,7 @@ body {
   padding: 2px 7px;
   border-radius: 7px;
   background-color: var(--bg-subtle);
-  border: 1.5px solid var(--border-hairline);
+  border: 2px solid var(--border-strong);
   color: var(--text-muted);
   white-space: nowrap;
 }
