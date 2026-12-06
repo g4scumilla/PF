@@ -31,7 +31,7 @@
   --radius-control: 10px;
   --shadow-card: 0 1px 4px rgba(15, 23, 42, 0.04), 0 8px 20px -12px rgba(30, 64, 175, 0.14);
   --shadow-primary-btn: 0 4px 12px -4px rgba(37, 99, 235, 0.42);
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -367,13 +367,88 @@ body {
   color: var(--text-muted);
 }
 
+/* Compact Bordered Scrolling Notice Board */
+.notice-strip {
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+.notice-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-blue);
+  border-radius: var(--radius-control);
+  box-shadow: 0 2px 6px -2px rgba(37, 99, 235, 0.14);
+  overflow: hidden;
+}
+
+.notice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border: 2px solid #1e40af;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.notice-badge svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.notice-marquee {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.notice-track {
+  margin: 0;
+  display: inline-block;
+  width: max-content;
+  padding-left: 100%;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-blue-hover);
+  will-change: transform;
+  animation: notice-scroll-rtl 15s linear infinite;
+}
+
+.notice-card:hover .notice-track,
+.notice-card:active .notice-track {
+  animation-play-state: paused;
+}
+
+@keyframes notice-scroll-rtl {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
 /* Main Content */
 .main-shell {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding-top: 10px;
+  padding-top: 8px;
   padding-bottom: 10px;
 }
 
@@ -459,8 +534,203 @@ body {
   gap: 10px;
 }
 
-/* Mobile Single-Stage Focus: keeps active screen 100% scroll-free on Android */
+/* Mobile Single-Stage Focus & Compact Fit: keeps all content inside one Android screen without scroll */
 @media (max-width: 899px) {
+  .topbar-inner {
+    min-height: 44px;
+  }
+
+  .notice-strip {
+    padding-top: 5px;
+  }
+
+  .notice-card {
+    padding: 3px 5px;
+    gap: 6px;
+  }
+
+  .notice-badge {
+    padding: 3px 7px;
+    font-size: 0.68rem;
+  }
+
+  .notice-track {
+    font-size: 0.75rem;
+  }
+
+  .main-shell {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .hero-banner {
+    padding: 8px 11px;
+    margin-bottom: 6px;
+  }
+
+  .hero-kicker {
+    font-size: 0.69rem;
+    margin-bottom: 1px;
+  }
+
+  .hero-heading {
+    font-size: 0.98rem;
+    line-height: 1.15;
+    margin-bottom: 2px;
+  }
+
+  .hero-subtitle {
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
+
+  .portal-grid,
+  .portal-primary {
+    gap: 6px;
+  }
+
+  .card {
+    padding: 10px;
+  }
+
+  .card-header-row {
+    gap: 8px;
+    margin-bottom: 7px;
+    padding-bottom: 6px;
+  }
+
+  .section-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .section-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .card-title {
+    font-size: 0.9rem;
+  }
+
+  .card-desc {
+    font-size: 0.73rem;
+    line-height: 1.25;
+  }
+
+  .field-label {
+    font-size: 0.78rem;
+    margin-bottom: 4px;
+  }
+
+  .text-input,
+  .btn {
+    min-height: 42px;
+  }
+
+  .field-hint {
+    margin-top: 5px;
+    padding-top: 5px;
+    font-size: 0.71rem;
+  }
+
+  .record-grid {
+    gap: 6px;
+  }
+
+  .record-item {
+    min-height: 44px;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .record-label {
+    font-size: 0.66rem;
+  }
+
+  .record-value {
+    font-size: 0.79rem;
+  }
+
+  #duplicate-warning.status-box {
+    margin-bottom: 7px;
+    padding: 7px 9px;
+    font-size: 0.76rem;
+  }
+
+  .action-bar {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .success-banner {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  .aside-header-row {
+    margin-bottom: 6px;
+    padding-bottom: 5px;
+  }
+
+  .aside-title {
+    font-size: 0.85rem;
+  }
+
+  .aside-subtitle {
+    font-size: 0.71rem;
+  }
+
+  .step-list {
+    gap: 5px;
+  }
+
+  .step-item {
+    padding: 6px;
+    gap: 3px;
+  }
+
+  .step-num {
+    width: 20px;
+    height: 20px;
+    font-size: 0.66rem;
+    border-radius: 6px;
+  }
+
+  .step-heading {
+    font-size: 0.74rem;
+  }
+
+  .step-copy {
+    font-size: 0.67rem;
+    line-height: 1.22;
+  }
+
+  .aside-note-card {
+    margin-top: 6px;
+    padding: 5px 8px;
+    gap: 7px;
+  }
+
+  .aside-note-title {
+    font-size: 0.72rem;
+  }
+
+  .aside-note-copy {
+    font-size: 0.69rem;
+    line-height: 1.22;
+  }
+
+  .site-footer {
+    padding: 0 0 6px;
+  }
+
+  .footer-card {
+    padding: 4px 8px;
+    gap: 3px 8px;
+    font-size: 0.68rem;
+  }
+
   body[data-stage="preview"] .hero-banner,
   body[data-stage="preview"] #lookup-section,
   body[data-stage="preview"] #how-it-works {
@@ -1399,6 +1669,12 @@ body {
 
   .spinner {
     animation: none;
+  }
+
+  .notice-track {
+    animation: none;
+    padding-left: 0;
+    white-space: normal;
   }
 
   .btn,
