@@ -518,7 +518,8 @@ const IDCARD_FIELD_KEYS = [
   'address',
   'blood',
   'nid',
-  'type'
+  'type',
+  'division'
 ];
 
 function getIdCardSlotElements(slot) {

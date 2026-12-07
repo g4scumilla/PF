@@ -350,12 +350,16 @@
                     <input id="idcard-edit-p1-blood" type="text" class="text-input idcard-edit-input" placeholder="যেমন: বি+" />
                   </div>
                   <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
+                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র" />
+                  </div>
+                  <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-type" class="idcard-edit-label">9. কাজের ধরন</label>
                     <input id="idcard-edit-p1-type" type="text" class="text-input idcard-edit-input" placeholder="যেমন: স্থায়ী" />
                   </div>
-                  <div class="idcard-edit-field idcard-edit-wide">
-                    <label for="idcard-edit-p1-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
-                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র নম্বর" />
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-division" class="idcard-edit-label">10. বিভাগ</label>
+                    <input id="idcard-edit-p1-division" type="text" class="text-input idcard-edit-input" placeholder="বিভাগ লিখুন" />
                   </div>
                 </div>
               </section>
@@ -396,12 +400,16 @@
                     <input id="idcard-edit-p2-blood" type="text" class="text-input idcard-edit-input" placeholder="যেমন: বি+" />
                   </div>
                   <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
+                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র" />
+                  </div>
+                  <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-type" class="idcard-edit-label">9. কাজের ধরন</label>
                     <input id="idcard-edit-p2-type" type="text" class="text-input idcard-edit-input" placeholder="যেমন: স্থায়ী" />
                   </div>
-                  <div class="idcard-edit-field idcard-edit-wide">
-                    <label for="idcard-edit-p2-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
-                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র নম্বর" />
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-division" class="idcard-edit-label">10. বিভাগ</label>
+                    <input id="idcard-edit-p2-division" type="text" class="text-input idcard-edit-input" placeholder="বিভাগ লিখুন" />
                   </div>
                 </div>
               </section>
@@ -487,7 +495,7 @@
                         <td class="cell-sl">6</td>
                         <td class="cell-label">স্থায়ী ঠিকানা</td>
                         <td id="idcard-p1-address" class="cell-val cell-address-val"></td>
-                        <td rowspan="4" class="cell-side-box cell-signature-box" aria-label="Signature space"></td>
+                        <td rowspan="5" class="cell-side-box cell-signature-box" aria-label="Signature space"></td>
                       </tr>
                       <tr>
                         <td class="cell-sl">7</td>
@@ -503,6 +511,11 @@
                         <td class="cell-sl">9</td>
                         <td class="cell-label">কাজের ধরন</td>
                         <td id="idcard-p1-type" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">10</td>
+                        <td class="cell-label">বিভাগ</td>
+                        <td id="idcard-p1-division" class="cell-val"></td>
                       </tr>
                     </tbody>
                   </table>
@@ -555,7 +568,7 @@
                         <td class="cell-sl">6</td>
                         <td class="cell-label">স্থায়ী ঠিকানা</td>
                         <td id="idcard-p2-address" class="cell-val cell-address-val"></td>
-                        <td rowspan="4" class="cell-side-box cell-signature-box" aria-label="Signature space"></td>
+                        <td rowspan="5" class="cell-side-box cell-signature-box" aria-label="Signature space"></td>
                       </tr>
                       <tr>
                         <td class="cell-sl">7</td>
@@ -571,6 +584,11 @@
                         <td class="cell-sl">9</td>
                         <td class="cell-label">কাজের ধরন</td>
                         <td id="idcard-p2-type" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">10</td>
+                        <td class="cell-label">বিভাগ</td>
+                        <td id="idcard-p2-division" class="cell-val"></td>
                       </tr>
                     </tbody>
                   </table>
