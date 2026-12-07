@@ -343,7 +343,7 @@
                   </div>
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p1-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
-                    <input id="idcard-edit-p1-address" type="text" class="text-input idcard-edit-input" placeholder="গ্রাম, পো, থানা, জেলা" />
+                    <textarea id="idcard-edit-p1-address" rows="2" class="text-input idcard-edit-input idcard-edit-textarea" placeholder="গ্রাম, পো, থানা, জেলা"></textarea>
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-blood" class="idcard-edit-label">7. রক্তের গ্রুপ</label>
@@ -389,7 +389,7 @@
                   </div>
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p2-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
-                    <input id="idcard-edit-p2-address" type="text" class="text-input idcard-edit-input" placeholder="গ্রাম, পো, থানা, জেলা" />
+                    <textarea id="idcard-edit-p2-address" rows="2" class="text-input idcard-edit-input idcard-edit-textarea" placeholder="গ্রাম, পো, থানা, জেলা"></textarea>
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-blood" class="idcard-edit-label">7. রক্তের গ্রুপ</label>
@@ -429,6 +429,19 @@
           <div id="idcard-result" class="idcard-result hidden" aria-live="polite">
             <div class="idcard-a4-scroll">
               <div id="idcard-a4-sheet" class="idcard-a4-sheet" lang="bn">
+                <!-- Single A4 Page Top-Right Company Logo Header -->
+                <div class="idcard-a4-page-header">
+                  <div class="idcard-company-logo-wrap">
+                    <img
+                      src="./assets/aistudio/images__1__44af763e.png"
+                      alt="G4S Logo"
+                      class="idcard-company-logo"
+                      referrerpolicy="no-referrer"
+                    />
+                    <span class="idcard-company-logo-fallback hidden" aria-hidden="true">G4S</span>
+                  </div>
+                </div>
+
                 <!-- Personnel 1 Form -->
                 <div class="idcard-form-block">
                   <table class="idcard-sheet-table" aria-label="ID Card Form Personnel 1">
@@ -440,20 +453,7 @@
                     </colgroup>
                     <thead>
                       <tr>
-                        <th colspan="4" class="idcard-sheet-title">
-                          <div class="idcard-title-bar">
-                            <span class="idcard-title-text">আইডি কার্ড ফর্ম</span>
-                            <div class="idcard-company-logo-wrap">
-                              <img
-                                src="./assets/aistudio/images__1__44af763e.png"
-                                alt="G4S Logo"
-                                class="idcard-company-logo"
-                                referrerpolicy="no-referrer"
-                              />
-                              <span class="idcard-company-logo-fallback hidden" aria-hidden="true">G4S</span>
-                            </div>
-                          </div>
-                        </th>
+                        <th colspan="4" class="idcard-sheet-title">আইডি কার্ড ফর্ম</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -483,11 +483,11 @@
                         <td class="cell-label">ফোন নাম্বার</td>
                         <td id="idcard-p1-phone" class="cell-val"></td>
                       </tr>
-                      <tr>
+                      <tr class="row-address">
                         <td class="cell-sl">6</td>
                         <td class="cell-label">স্থায়ী ঠিকানা</td>
-                        <td id="idcard-p1-address" class="cell-val"></td>
-                        <td rowspan="4" class="cell-side-box">স্বাক্ষর</td>
+                        <td id="idcard-p1-address" class="cell-val cell-address-val"></td>
+                        <td rowspan="4" class="cell-side-box cell-signature-box" aria-label="Signature space"></td>
                       </tr>
                       <tr>
                         <td class="cell-sl">7</td>
@@ -521,20 +521,7 @@
                     </colgroup>
                     <thead>
                       <tr>
-                        <th colspan="4" class="idcard-sheet-title">
-                          <div class="idcard-title-bar">
-                            <span class="idcard-title-text">আইডি কার্ড ফর্ম</span>
-                            <div class="idcard-company-logo-wrap">
-                              <img
-                                src="./assets/aistudio/images__1__44af763e.png"
-                                alt="G4S Logo"
-                                class="idcard-company-logo"
-                                referrerpolicy="no-referrer"
-                              />
-                              <span class="idcard-company-logo-fallback hidden" aria-hidden="true">G4S</span>
-                            </div>
-                          </div>
-                        </th>
+                        <th colspan="4" class="idcard-sheet-title">আইডি কার্ড ফর্ম</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -564,11 +551,11 @@
                         <td class="cell-label">ফোন নাম্বার</td>
                         <td id="idcard-p2-phone" class="cell-val"></td>
                       </tr>
-                      <tr>
+                      <tr class="row-address">
                         <td class="cell-sl">6</td>
                         <td class="cell-label">স্থায়ী ঠিকানা</td>
-                        <td id="idcard-p2-address" class="cell-val"></td>
-                        <td rowspan="4" class="cell-side-box">স্বাক্ষর</td>
+                        <td id="idcard-p2-address" class="cell-val cell-address-val"></td>
+                        <td rowspan="4" class="cell-side-box cell-signature-box" aria-label="Signature space"></td>
                       </tr>
                       <tr>
                         <td class="cell-sl">7</td>
