@@ -485,6 +485,114 @@ body[data-stage="tools"] .portal-grid {
   padding: 2px 8px;
 }
 
+.idcard-nid-scan-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background-color: #ffffff;
+  border: 2px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.idcard-nid-scan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.idcard-nid-scan-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.idcard-nid-scan-sub {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.idcard-nid-scan-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.idcard-nid-scan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 2px solid var(--accent-blue-border);
+  border-radius: 8px;
+  background-color: var(--accent-blue-soft);
+  color: var(--accent-blue-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.idcard-nid-scan-btn:hover {
+  background-color: #dbeafe;
+  border-color: var(--accent-blue-dark);
+}
+
+.idcard-nid-scan-btn.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.idcard-nid-scan-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.idcard-nid-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.idcard-nid-status {
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-strong);
+  background-color: #f8fafc;
+  color: var(--text-primary);
+}
+
+.idcard-nid-status.is-loading {
+  border-color: var(--accent-blue-border);
+  background-color: var(--accent-blue-soft);
+  color: var(--accent-blue-dark);
+}
+
+.idcard-nid-status.is-success {
+  border-color: #86efac;
+  background-color: #f0fdf4;
+  color: #166534;
+}
+
+.idcard-nid-status.is-error {
+  border-color: #fca5a5;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
 .idcard-edit-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

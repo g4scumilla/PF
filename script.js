@@ -22,6 +22,7 @@ const state = {
   isSaving: false,
   serviceEndDate: getLocalEndOfMonthLabel(),
   directory: [],
+  directoryByClock: new Map(),
   directoryLoaded: false,
   pfActivatedSet: new Set(),
   pfActivatedLoaded: false,
@@ -258,7 +259,7 @@ async function loadSheetReferenceData() {
     SPREADSHEET_ID +
     '/gviz/tq?tqx=out:json&headers=0&sheet=' +
     encodeURIComponent('Data') +
-    '&range=B2:D271';
+    '&range=B2:E500';
 
   const pfUrl =
     'https://docs.google.com/spreadsheets/d/' +
@@ -274,24 +275,35 @@ async function loadSheetReferenceData() {
 
   if (dirResult.status === 'fulfilled') {
     const entries = [];
+    const byClock = new Map();
     for (const row of dirResult.value) {
       const cells = row && row.c ? row.c : [];
       const clock = cleanGvizCell(cells[0]);
       const name = cleanGvizCell(cells[1]);
       const rank = cleanGvizCell(cells[2]);
+      const joiningDateBangla = formatDateToBanglaIdFormat(cells[3]);
       if (!clock) {
         if (rank === 'Grand Total') break;
         continue;
       }
-      entries.push({
+      const entry = {
         clock: clock,
         name: name,
         rank: rank,
+        rankBangla: formatRankToBangla(rank),
+        joiningDateBangla: joiningDateBangla,
         clockLower: clock.toLowerCase(),
         nameLower: name.toLowerCase()
-      });
+      };
+      entries.push(entry);
+      byClock.set(clock, entry);
+      const stripped = clock.replace(/^0+/, '');
+      if (stripped && !byClock.has(stripped)) {
+        byClock.set(stripped, entry);
+      }
     }
     state.directory = entries;
+    state.directoryByClock = byClock;
     state.directoryLoaded = true;
     if (document.activeElement === els.clockInput && els.clockInput.value.trim()) {
       updateClockSuggestions();
@@ -522,6 +534,225 @@ const IDCARD_FIELD_KEYS = [
   'division'
 ];
 
+const IDCARD_DEFAULTS = {
+  type: 'স্থায়ী',
+  division: 'সার্ভিস অপারেশনস'
+};
+
+const RANK_BANGLA_MAP = {
+  'security guard': 'সিকিউরিটি গার্ড',
+  supervisor: 'সুপারভাইজার',
+  inspector: 'ইন্সপেক্টর',
+  'lady security guard': 'লেডি সিকিউরিটি গার্ড',
+  aao: 'এ.এ.ও',
+  'a.a.o': 'এ.এ.ও',
+  dao: 'ডি.এ.ও',
+  'd.a.o': 'ডি.এ.ও'
+};
+
+function formatRankToBangla(rank) {
+  const raw = String(rank || '').trim();
+  if (!raw) return '';
+  const normalized = raw.toLowerCase().replace(/\s+/g, ' ');
+  if (Object.prototype.hasOwnProperty.call(RANK_BANGLA_MAP, normalized)) {
+    return RANK_BANGLA_MAP[normalized];
+  }
+  return raw;
+}
+
+const BANGLA_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+const BANGLA_MONTHS = [
+  'জানুয়ারি',
+  'ফেব্রুয়ারি',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টেম্বর',
+  'অক্টোবর',
+  'নভেম্বর',
+  'ডিসেম্বর'
+];
+
+const ENGLISH_MONTH_MAP = {
+  jan: 0,
+  january: 0,
+  feb: 1,
+  february: 1,
+  mar: 2,
+  march: 2,
+  apr: 3,
+  april: 3,
+  may: 4,
+  jun: 5,
+  june: 5,
+  jul: 6,
+  july: 6,
+  aug: 7,
+  august: 7,
+  sep: 8,
+  sept: 8,
+  september: 8,
+  oct: 9,
+  october: 9,
+  nov: 10,
+  november: 10,
+  dec: 11,
+  december: 11
+};
+
+function toBanglaDigits(value) {
+  return String(value || '').replace(/[0-9]/g, (d) => BANGLA_DIGITS[Number(d)]);
+}
+
+function toEnglishNumeric(value) {
+  return String(value || '')
+    .replace(/[০-৯]/g, (d) => String(BANGLA_DIGITS.indexOf(d)))
+    .replace(/[^0-9]/g, '');
+}
+
+function formatDateToBanglaIdFormat(cellOrValue) {
+  if (!cellOrValue) return '';
+
+  let year = null;
+  let monthIndex = null;
+  let day = null;
+
+  if (typeof cellOrValue === 'object' && cellOrValue !== null) {
+    const rawV = cellOrValue.v !== undefined && cellOrValue.v !== null ? String(cellOrValue.v) : '';
+    const gvizMatch = rawV.match(/^Date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})/);
+    if (gvizMatch) {
+      year = parseInt(gvizMatch[1], 10);
+      monthIndex = parseInt(gvizMatch[2], 10);
+      day = parseInt(gvizMatch[3], 10);
+    }
+  }
+
+  if (year === null || monthIndex === null || day === null) {
+    const text =
+      typeof cellOrValue === 'object' && cellOrValue !== null
+        ? cleanGvizCell(cellOrValue)
+        : String(cellOrValue).trim();
+
+    if (!text) return '';
+
+    // 1. DD-MMM-YYYY or D-MMM-YY (e.g. 01-Apr-2000 or 29-Jul-03)
+    const dmyText = text.match(/^(\d{1,2})[\s\-\/]([A-Za-z]+)[\s\-\/](\d{2,4})$/);
+    if (dmyText) {
+      const m = ENGLISH_MONTH_MAP[dmyText[2].toLowerCase()];
+      if (m !== undefined) {
+        day = parseInt(dmyText[1], 10);
+        monthIndex = m;
+        let yr = parseInt(dmyText[3], 10);
+        if (dmyText[3].length === 2) {
+          yr = yr >= 50 ? 1900 + yr : 2000 + yr;
+        }
+        year = yr;
+      }
+    }
+
+    // 2. YYYY-MM-DD (or ISO timestamp)
+    if (year === null) {
+      const isoMatch = text.match(/^(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})(?:[T\s].*)?$/);
+      if (isoMatch) {
+        year = parseInt(isoMatch[1], 10);
+        monthIndex = parseInt(isoMatch[2], 10) - 1;
+        day = parseInt(isoMatch[3], 10);
+      }
+    }
+
+    // 3. DD/MM/YYYY or DD-MM-YYYY
+    if (year === null) {
+      const dmyNum = text.match(/^(\d{1,2})[\-\/](\d{1,2})[\-\/](\d{2,4})$/);
+      if (dmyNum) {
+        day = parseInt(dmyNum[1], 10);
+        monthIndex = parseInt(dmyNum[2], 10) - 1;
+        let yr = parseInt(dmyNum[3], 10);
+        if (dmyNum[3].length === 2) {
+          yr = yr >= 50 ? 1900 + yr : 2000 + yr;
+        }
+        year = yr;
+      }
+    }
+  }
+
+  if (
+    year === null ||
+    monthIndex === null ||
+    day === null ||
+    monthIndex < 0 ||
+    monthIndex > 11 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return '';
+  }
+
+  const ddBangla = toBanglaDigits(String(day).padStart(2, '0'));
+  const monthBangla = BANGLA_MONTHS[monthIndex];
+  const yyyyBangla = toBanglaDigits(String(year));
+  return ddBangla + '-' + monthBangla + '-' + yyyyBangla;
+}
+
+function getLocalIdCardInfo(clock) {
+  const cleanClock = String(clock || '').trim();
+  if (!cleanClock) return { joiningDateBangla: '', rankBangla: '' };
+  const stripped = cleanClock.replace(/^0+/, '');
+  const entry =
+    state.directoryByClock.get(cleanClock) ||
+    (stripped ? state.directoryByClock.get(stripped) : null);
+  if (!entry) return { joiningDateBangla: '', rankBangla: '' };
+  return {
+    joiningDateBangla: entry.joiningDateBangla || '',
+    rankBangla: entry.rankBangla || formatRankToBangla(entry.rank)
+  };
+}
+
+async function resolveExistingIdCardInfo(clock) {
+  const cleanClock = String(clock || '').trim();
+  if (!cleanClock) return { joiningDateBangla: '', rankBangla: '' };
+
+  const localInfo = getLocalIdCardInfo(cleanClock);
+  if (localInfo.joiningDateBangla || localInfo.rankBangla) {
+    return localInfo;
+  }
+
+  // Only query Apps Script fallback if directory didn't find it (or didn't finish loading)
+  const stripped = cleanClock.replace(/^0+/, '');
+  const entryExistsInDir =
+    state.directoryLoaded &&
+    (state.directoryByClock.has(cleanClock) || (stripped && state.directoryByClock.has(stripped)));
+  if (entryExistsInDir) {
+    return localInfo;
+  }
+
+  const apiUrl = getConfiguredUrl();
+  if (!apiUrl) {
+    return localInfo;
+  }
+
+  try {
+    const data = await callAppsScript(apiUrl, {
+      action: 'lookup',
+      clock: cleanClock
+    });
+    if (data && data.ok === true && data.record) {
+      return {
+        joiningDateBangla: data.record.joiningDate
+          ? formatDateToBanglaIdFormat(data.record.joiningDate)
+          : '',
+        rankBangla: data.record.rank ? formatRankToBangla(data.record.rank) : ''
+      };
+    }
+  } catch (_) {
+    // Existing sheet lookup is optional; ignore lookup network errors cleanly
+  }
+  return localInfo;
+}
+
 function getIdCardSlotElements(slot) {
   const fields = {};
   IDCARD_FIELD_KEYS.forEach((key) => {
@@ -533,11 +764,22 @@ function getIdCardSlotElements(slot) {
   return fields;
 }
 
+function applyIdCardSlotDefaults(slotFields) {
+  Object.keys(IDCARD_DEFAULTS).forEach((key) => {
+    const pair = slotFields[key];
+    if (pair && pair.input && !pair.input.value.trim()) {
+      pair.input.value = IDCARD_DEFAULTS[key];
+    }
+  });
+}
+
 function syncIdCardSlotToSheet(slot, fields) {
   IDCARD_FIELD_KEYS.forEach((key) => {
     const pair = fields[key];
     if (pair && pair.input && pair.cell) {
-      pair.cell.textContent = pair.input.value.trim();
+      const raw = pair.input.value.trim();
+      const useBanglaDigits = key === 'clock' || key === 'phone' || key === 'nid';
+      pair.cell.textContent = useBanglaDigits ? toBanglaDigits(raw) : raw;
     }
   });
 
@@ -742,6 +984,177 @@ async function handleShareIdCardPdf(p1Fields, p2Fields) {
   }
 }
 
+function setIdCardNidStatus(slot, type, message) {
+  const statusEl = document.getElementById('idcard-nid-status-' + slot);
+  if (!statusEl) return;
+  statusEl.classList.remove('is-loading', 'is-success', 'is-error');
+  if (!message) {
+    statusEl.textContent = '';
+    hideElement(statusEl);
+    return;
+  }
+  if (type === 'loading') statusEl.classList.add('is-loading');
+  else if (type === 'success') statusEl.classList.add('is-success');
+  else if (type === 'error') statusEl.classList.add('is-error');
+  statusEl.textContent = message;
+  showElement(statusEl);
+}
+
+function setIdCardNidBusy(slot, busy) {
+  const camBtn = document.getElementById('idcard-nid-camera-btn-' + slot);
+  const upBtn = document.getElementById('idcard-nid-upload-btn-' + slot);
+  const camInput = document.getElementById('idcard-nid-camera-' + slot);
+  const upInput = document.getElementById('idcard-nid-upload-' + slot);
+  if (camBtn) camBtn.classList.toggle('is-disabled', busy);
+  if (upBtn) upBtn.classList.toggle('is-disabled', busy);
+  if (camInput) camInput.disabled = busy;
+  if (upInput) upInput.disabled = busy;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not decode the selected image.'));
+    img.src = src;
+  });
+}
+
+async function compressImageForNidScan(file) {
+  const dataUrl = await readFileAsDataUrl(file);
+  try {
+    const img = await loadImageElement(dataUrl);
+    const maxDim = 1600;
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) {
+      throw new Error('Invalid image dimensions');
+    }
+
+    const scale = Math.min(1, maxDim / Math.max(width, height));
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Canvas unavailable');
+    }
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    const commaIdx = compressedDataUrl.indexOf(',');
+    return {
+      mimeType: 'image/jpeg',
+      data: commaIdx >= 0 ? compressedDataUrl.slice(commaIdx + 1) : compressedDataUrl
+    };
+  } catch (_) {
+    const commaIdx = dataUrl.indexOf(',');
+    const mimeMatch = dataUrl.match(/^data:([^;]+);base64,/i);
+    return {
+      mimeType: mimeMatch ? mimeMatch[1] : file.type || 'image/jpeg',
+      data: commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl
+    };
+  }
+}
+
+async function handleNidScanFiles(slot, fileList, fields) {
+  const files = Array.from(fileList || [])
+    .filter((file) => file && (!file.type || file.type.startsWith('image/')))
+    .slice(0, 2);
+
+  if (files.length === 0) {
+    return;
+  }
+
+  setIdCardNidBusy(slot, true);
+  setIdCardNidStatus(
+    slot,
+    'loading',
+    'Reading NID card (' + files.length + (files.length === 1 ? ' image' : ' images') + ') with AI...'
+  );
+
+  try {
+    const encodedImages = await Promise.all(files.map((file) => compressImageForNidScan(file)));
+    const response = await fetch('/api/nid-scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images: encodedImages })
+    });
+
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.includes('application/json')) {
+      if (response.status === 404 || response.status === 405) {
+        throw new Error(
+          'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
+        );
+      }
+      throw new Error('Unexpected server response (' + response.status + '). Please try again.');
+    }
+
+    const payload = await response.json();
+    if (!response.ok || !payload || payload.ok !== true || !payload.data) {
+      throw new Error((payload && payload.error) || 'Could not extract NID card details.');
+    }
+
+    const d = payload.data;
+    const filledLabels = [];
+
+    if (d.name && fields.name && fields.name.input) {
+      fields.name.input.value = d.name;
+      filledLabels.push('Name');
+    }
+    if (d.nid && fields.nid && fields.nid.input) {
+      fields.nid.input.value = toBanglaDigits(d.nid);
+      filledLabels.push('NID No.');
+    }
+    if (d.address && fields.address && fields.address.input) {
+      fields.address.input.value = d.address;
+      filledLabels.push('Address');
+    }
+    if (d.bloodGroup && fields.blood && fields.blood.input) {
+      fields.blood.input.value = d.bloodGroup;
+      filledLabels.push('Blood Group');
+    }
+
+    syncIdCardSlotToSheet(slot, fields);
+
+    if (filledLabels.length === 0) {
+      setIdCardNidStatus(
+        slot,
+        'error',
+        'No readable Bangla Name, NID, Address, or Blood Group found. Try a clearer photo.'
+      );
+      return;
+    }
+
+    let msg = 'Filled in Bangla: ' + filledLabels.join(', ') + '.';
+    if (!d.address || !d.bloodGroup) {
+      msg += ' Scan the back side too if Address or Blood Group is on the back.';
+    }
+    setIdCardNidStatus(slot, 'success', msg);
+  } catch (err) {
+    const message =
+      err && err.name === 'TypeError'
+        ? 'Could not reach AI scanner server. Please check your connection or fill manually.'
+        : (err && err.message) || 'Failed to scan NID card.';
+    setIdCardNidStatus(slot, 'error', message);
+  } finally {
+    setIdCardNidBusy(slot, false);
+  }
+}
+
 function initIdCardTool() {
   wireIdCardCompanyLogos();
 
@@ -752,33 +1165,84 @@ function initIdCardTool() {
   const p1Fields = getIdCardSlotElements('p1');
   const p2Fields = getIdCardSlotElements('p2');
 
+  [p1Fields, p2Fields].forEach((slotFields) => {
+    applyIdCardSlotDefaults(slotFields);
+  });
+  syncIdCardSlotToSheet('p1', p1Fields);
+  syncIdCardSlotToSheet('p2', p2Fields);
+
   [els.idcardClock1Input, els.idcardClock2Input].forEach((input) => {
     input.addEventListener('input', () => {
+      const cleaned = toEnglishNumeric(input.value);
+      if (input.value !== cleaned) {
+        input.value = cleaned;
+      }
       hideElement(els.idcardError);
     });
   });
 
-  if (p1Fields.clock && p1Fields.clock.input) {
-    p1Fields.clock.input.addEventListener('input', () => {
-      els.idcardClock1Input.value = p1Fields.clock.input.value;
-      syncIdCardSlotToSheet('p1', p1Fields);
-    });
-  }
+  const slotClocksLoaded = { p1: null, p2: null };
+  const generateBtn = document.getElementById('idcard-generate-btn');
+  const generateBtnSpan = generateBtn ? generateBtn.querySelector('span') : null;
 
-  if (p2Fields.clock && p2Fields.clock.input) {
-    p2Fields.clock.input.addEventListener('input', () => {
-      els.idcardClock2Input.value = p2Fields.clock.input.value;
-      syncIdCardSlotToSheet('p2', p2Fields);
-    });
-  }
+  [
+    { slot: 'p1', fields: p1Fields, topInput: els.idcardClock1Input },
+    { slot: 'p2', fields: p2Fields, topInput: els.idcardClock2Input }
+  ].forEach(({ slot, fields, topInput }) => {
+    if (fields.clock && fields.clock.input) {
+      fields.clock.input.addEventListener('input', () => {
+        const cleaned = toEnglishNumeric(fields.clock.input.value);
+        if (fields.clock.input.value !== cleaned) {
+          fields.clock.input.value = cleaned;
+        }
+        topInput.value = cleaned;
+        if (cleaned !== slotClocksLoaded[slot]) {
+          const info = getLocalIdCardInfo(cleaned);
+          if (fields.joining && fields.joining.input) {
+            fields.joining.input.value = info.joiningDateBangla;
+          }
+          if (fields.rank && fields.rank.input) {
+            fields.rank.input.value = info.rankBangla;
+          }
+          slotClocksLoaded[slot] = cleaned;
+        }
+        syncIdCardSlotToSheet(slot, fields);
+      });
+    }
 
-  els.idcardForm.addEventListener('submit', (event) => {
+    if (fields.phone && fields.phone.input) {
+      fields.phone.input.addEventListener('input', () => {
+        const cleaned = toEnglishNumeric(fields.phone.input.value);
+        if (fields.phone.input.value !== cleaned) {
+          fields.phone.input.value = cleaned;
+        }
+        syncIdCardSlotToSheet(slot, fields);
+      });
+    }
+
+    ['camera', 'upload'].forEach((mode) => {
+      const fileInput = document.getElementById('idcard-nid-' + mode + '-' + slot);
+      if (fileInput) {
+        fileInput.addEventListener('change', async () => {
+          const selected = fileInput.files ? Array.from(fileInput.files) : [];
+          fileInput.value = '';
+          if (selected.length > 0) {
+            await handleNidScanFiles(slot, selected, fields);
+          }
+        });
+      }
+    });
+  });
+
+  els.idcardForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideElement(els.idcardError);
     hideElement(els.idcardShareStatus);
 
-    const clock1 = els.idcardClock1Input.value.trim();
-    const clock2 = els.idcardClock2Input.value.trim();
+    const clock1 = toEnglishNumeric(els.idcardClock1Input.value);
+    const clock2 = toEnglishNumeric(els.idcardClock2Input.value);
+    els.idcardClock1Input.value = clock1;
+    els.idcardClock2Input.value = clock2;
 
     if (!clock1 && !clock2) {
       if (els.idcardErrorText) {
@@ -789,20 +1253,88 @@ function initIdCardTool() {
       return;
     }
 
-    if (p1Fields.clock && p1Fields.clock.input) {
-      p1Fields.clock.input.value = clock1;
-    }
-    if (p2Fields.clock && p2Fields.clock.input) {
-      p2Fields.clock.input.value = clock2;
-    }
+    if (generateBtn) generateBtn.disabled = true;
+    if (generateBtnSpan) generateBtnSpan.textContent = 'Checking...';
 
-    syncIdCardSlotToSheet('p1', p1Fields);
-    syncIdCardSlotToSheet('p2', p2Fields);
+    try {
+      if (state.sheetSyncPromise) {
+        await Promise.race([
+          state.sheetSyncPromise,
+          new Promise((resolve) => setTimeout(resolve, 2000))
+        ]);
+      }
 
-    hideElement(els.idcardResult);
-    showElement(els.idcardReviewPanel);
-    if (els.idcardReviewPanel) {
-      els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const p1ClockChanged = slotClocksLoaded.p1 !== clock1;
+      const p2ClockChanged = slotClocksLoaded.p2 !== clock2;
+      const p1NeedsLookup =
+        clock1 &&
+        (p1ClockChanged ||
+          !(p1Fields.joining && p1Fields.joining.input && p1Fields.joining.input.value.trim()) ||
+          !(p1Fields.rank && p1Fields.rank.input && p1Fields.rank.input.value.trim()));
+      const p2NeedsLookup =
+        clock2 &&
+        (p2ClockChanged ||
+          !(p2Fields.joining && p2Fields.joining.input && p2Fields.joining.input.value.trim()) ||
+          !(p2Fields.rank && p2Fields.rank.input && p2Fields.rank.input.value.trim()));
+
+      const [info1, info2] = await Promise.all([
+        p1NeedsLookup ? resolveExistingIdCardInfo(clock1) : Promise.resolve(null),
+        p2NeedsLookup ? resolveExistingIdCardInfo(clock2) : Promise.resolve(null)
+      ]);
+
+      if (p1Fields.clock && p1Fields.clock.input) {
+        p1Fields.clock.input.value = clock1;
+      }
+      if (p2Fields.clock && p2Fields.clock.input) {
+        p2Fields.clock.input.value = clock2;
+      }
+
+      if (p1Fields.joining && p1Fields.joining.input) {
+        if (!clock1) {
+          p1Fields.joining.input.value = '';
+        } else if (info1 !== null && (p1ClockChanged || !p1Fields.joining.input.value.trim())) {
+          p1Fields.joining.input.value = info1.joiningDateBangla;
+        }
+      }
+      if (p1Fields.rank && p1Fields.rank.input) {
+        if (!clock1) {
+          p1Fields.rank.input.value = '';
+        } else if (info1 !== null && (p1ClockChanged || !p1Fields.rank.input.value.trim())) {
+          p1Fields.rank.input.value = info1.rankBangla;
+        }
+      }
+
+      if (p2Fields.joining && p2Fields.joining.input) {
+        if (!clock2) {
+          p2Fields.joining.input.value = '';
+        } else if (info2 !== null && (p2ClockChanged || !p2Fields.joining.input.value.trim())) {
+          p2Fields.joining.input.value = info2.joiningDateBangla;
+        }
+      }
+      if (p2Fields.rank && p2Fields.rank.input) {
+        if (!clock2) {
+          p2Fields.rank.input.value = '';
+        } else if (info2 !== null && (p2ClockChanged || !p2Fields.rank.input.value.trim())) {
+          p2Fields.rank.input.value = info2.rankBangla;
+        }
+      }
+
+      slotClocksLoaded.p1 = clock1;
+      slotClocksLoaded.p2 = clock2;
+
+      applyIdCardSlotDefaults(p1Fields);
+      applyIdCardSlotDefaults(p2Fields);
+      syncIdCardSlotToSheet('p1', p1Fields);
+      syncIdCardSlotToSheet('p2', p2Fields);
+
+      hideElement(els.idcardResult);
+      showElement(els.idcardReviewPanel);
+      if (els.idcardReviewPanel) {
+        els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } finally {
+      if (generateBtn) generateBtn.disabled = false;
+      if (generateBtnSpan) generateBtnSpan.textContent = 'Review & Edit';
     }
   });
 
@@ -849,13 +1381,23 @@ function initIdCardTool() {
     els.idcardResetBtn.addEventListener('click', () => {
       els.idcardClock1Input.value = '';
       els.idcardClock2Input.value = '';
+      slotClocksLoaded.p1 = null;
+      slotClocksLoaded.p2 = null;
+      setIdCardNidStatus('p1', '', '');
+      setIdCardNidStatus('p2', '', '');
       [p1Fields, p2Fields].forEach((slotFields) => {
         IDCARD_FIELD_KEYS.forEach((key) => {
           const pair = slotFields[key];
-          if (pair && pair.input) pair.input.value = '';
+          if (pair && pair.input) {
+            pair.input.value = Object.prototype.hasOwnProperty.call(IDCARD_DEFAULTS, key)
+              ? IDCARD_DEFAULTS[key]
+              : '';
+          }
           if (pair && pair.cell) pair.cell.textContent = '';
         });
       });
+      syncIdCardSlotToSheet('p1', p1Fields);
+      syncIdCardSlotToSheet('p2', p2Fields);
       if (els.idcardReviewP1Badge) els.idcardReviewP1Badge.textContent = 'Clock: —';
       if (els.idcardReviewP2Badge) els.idcardReviewP2Badge.textContent = 'Clock: —';
       hideElement(els.idcardError);

@@ -2,5 +2,5 @@
   "name": "G4S Provident Fund Inclusion - Cumilla Branch",
   "description": "Clock Number Lookup & Submission Web App for G4S Cumilla Branch Employee Provident Fund inclusion.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

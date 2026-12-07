@@ -320,6 +320,33 @@
                   <span class="idcard-review-card-title">Personnel 1</span>
                   <span id="idcard-review-p1-badge" class="idcard-review-badge">Clock: —</span>
                 </div>
+                <div class="idcard-nid-scan-bar">
+                  <div class="idcard-nid-scan-head">
+                    <span class="idcard-nid-scan-title">NID Card AI Scan</span>
+                    <span class="idcard-nid-scan-sub">Auto-fills Name, NID, Address &amp; Blood (Bangla)</span>
+                  </div>
+                  <div class="idcard-nid-scan-actions">
+                    <label for="idcard-nid-camera-p1" class="idcard-nid-scan-btn" id="idcard-nid-camera-btn-p1">
+                      <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
+                        <circle cx="12" cy="13" r="3"></circle>
+                      </svg>
+                      <span>Camera</span>
+                    </label>
+                    <input id="idcard-nid-camera-p1" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
+
+                    <label for="idcard-nid-upload-p1" class="idcard-nid-scan-btn" id="idcard-nid-upload-btn-p1">
+                      <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                      </svg>
+                      <span>Upload</span>
+                    </label>
+                    <input id="idcard-nid-upload-p1" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
+                  </div>
+                  <div id="idcard-nid-status-p1" class="idcard-nid-status hidden" role="status" aria-live="polite"></div>
+                </div>
                 <div class="idcard-edit-fields">
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p1-name" class="idcard-edit-label">1. নাম (Name)</label>
@@ -331,7 +358,7 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-clock" class="idcard-edit-label">3. ক্লক নং (Clock)</label>
-                    <input id="idcard-edit-p1-clock" type="text" inputmode="numeric" pattern="[0-9]*" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
+                    <input id="idcard-edit-p1-clock" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-joining" class="idcard-edit-label">4. যোগদানের তারিখ</label>
@@ -339,7 +366,7 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-phone" class="idcard-edit-label">5. ফোন নাম্বার</label>
-                    <input id="idcard-edit-p1-phone" type="text" inputmode="tel" class="text-input idcard-edit-input mono-input" placeholder="ফোন নাম্বার" />
+                    <input id="idcard-edit-p1-phone" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="01XXXXXXXXX" />
                   </div>
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p1-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
@@ -351,15 +378,15 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
-                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র" />
+                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input" placeholder="জাতীয় পরিচয়পত্র" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-type" class="idcard-edit-label">9. কাজের ধরন</label>
-                    <input id="idcard-edit-p1-type" type="text" class="text-input idcard-edit-input" placeholder="যেমন: স্থায়ী" />
+                    <input id="idcard-edit-p1-type" type="text" class="text-input idcard-edit-input" value="স্থায়ী" placeholder="যেমন: স্থায়ী" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-division" class="idcard-edit-label">10. বিভাগ</label>
-                    <input id="idcard-edit-p1-division" type="text" class="text-input idcard-edit-input" placeholder="বিভাগ লিখুন" />
+                    <input id="idcard-edit-p1-division" type="text" class="text-input idcard-edit-input" value="সার্ভিস অপারেশনস" placeholder="বিভাগ লিখুন" />
                   </div>
                 </div>
               </section>
@@ -369,6 +396,33 @@
                 <div class="idcard-review-card-head">
                   <span class="idcard-review-card-title">Personnel 2</span>
                   <span id="idcard-review-p2-badge" class="idcard-review-badge">Clock: —</span>
+                </div>
+                <div class="idcard-nid-scan-bar">
+                  <div class="idcard-nid-scan-head">
+                    <span class="idcard-nid-scan-title">NID Card AI Scan</span>
+                    <span class="idcard-nid-scan-sub">Auto-fills Name, NID, Address &amp; Blood (Bangla)</span>
+                  </div>
+                  <div class="idcard-nid-scan-actions">
+                    <label for="idcard-nid-camera-p2" class="idcard-nid-scan-btn" id="idcard-nid-camera-btn-p2">
+                      <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
+                        <circle cx="12" cy="13" r="3"></circle>
+                      </svg>
+                      <span>Camera</span>
+                    </label>
+                    <input id="idcard-nid-camera-p2" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
+
+                    <label for="idcard-nid-upload-p2" class="idcard-nid-scan-btn" id="idcard-nid-upload-btn-p2">
+                      <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                      </svg>
+                      <span>Upload</span>
+                    </label>
+                    <input id="idcard-nid-upload-p2" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
+                  </div>
+                  <div id="idcard-nid-status-p2" class="idcard-nid-status hidden" role="status" aria-live="polite"></div>
                 </div>
                 <div class="idcard-edit-fields">
                   <div class="idcard-edit-field idcard-edit-wide">
@@ -381,7 +435,7 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-clock" class="idcard-edit-label">3. ক্লক নং (Clock)</label>
-                    <input id="idcard-edit-p2-clock" type="text" inputmode="numeric" pattern="[0-9]*" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
+                    <input id="idcard-edit-p2-clock" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-joining" class="idcard-edit-label">4. যোগদানের তারিখ</label>
@@ -389,7 +443,7 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-phone" class="idcard-edit-label">5. ফোন নাম্বার</label>
-                    <input id="idcard-edit-p2-phone" type="text" inputmode="tel" class="text-input idcard-edit-input mono-input" placeholder="ফোন নাম্বার" />
+                    <input id="idcard-edit-p2-phone" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="01XXXXXXXXX" />
                   </div>
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p2-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
@@ -401,15 +455,15 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
-                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র" />
+                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input" placeholder="জাতীয় পরিচয়পত্র" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-type" class="idcard-edit-label">9. কাজের ধরন</label>
-                    <input id="idcard-edit-p2-type" type="text" class="text-input idcard-edit-input" placeholder="যেমন: স্থায়ী" />
+                    <input id="idcard-edit-p2-type" type="text" class="text-input idcard-edit-input" value="স্থায়ী" placeholder="যেমন: স্থায়ী" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-division" class="idcard-edit-label">10. বিভাগ</label>
-                    <input id="idcard-edit-p2-division" type="text" class="text-input idcard-edit-input" placeholder="বিভাগ লিখুন" />
+                    <input id="idcard-edit-p2-division" type="text" class="text-input idcard-edit-input" value="সার্ভিস অপারেশনস" placeholder="বিভাগ লিখুন" />
                   </div>
                 </div>
               </section>
@@ -483,7 +537,7 @@
                       <tr>
                         <td class="cell-sl">3</td>
                         <td class="cell-label">ক্লক নং</td>
-                        <td id="idcard-p1-clock" class="cell-val mono-value"></td>
+                        <td id="idcard-p1-clock" class="cell-val"></td>
                       </tr>
                       <tr>
                         <td class="cell-sl">4</td>
@@ -562,7 +616,7 @@
                       <tr>
                         <td class="cell-sl">3</td>
                         <td class="cell-label">ক্লক নং</td>
-                        <td id="idcard-p2-clock" class="cell-val mono-value"></td>
+                        <td id="idcard-p2-clock" class="cell-val"></td>
                       </tr>
                       <tr>
                         <td class="cell-sl">4</td>
