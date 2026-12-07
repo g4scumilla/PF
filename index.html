@@ -22,6 +22,8 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
   </head>
   <body data-stage="search">
     <header class="topbar">
@@ -62,74 +64,17 @@
           </a>
         </nav>
 
-        <div class="tools-menu-wrap" id="tools-menu-wrap">
-          <button
-            type="button"
-            id="tools-menu-btn"
-            class="btn-topbar"
-            aria-label="Tools menu"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="tools-dropdown"
-          >
-            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-            </svg>
-            <span>Tools</span>
-            <svg class="btn-chevron-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="m6 9 6 6 6-6"></path>
-            </svg>
-          </button>
-
-          <div id="tools-dropdown" class="tools-dropdown hidden" role="menu" aria-label="Tools">
-            <button
-              type="button"
-              id="tools-download-toggle"
-              class="tools-submenu-toggle"
-              aria-expanded="true"
-              aria-controls="tools-download-list"
-            >
-              <span class="tools-item-left">
-                <span class="tools-item-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                  </svg>
-                </span>
-                <span>Download</span>
-              </span>
-              <svg class="tools-submenu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path d="m6 9 6 6 6-6"></path>
-              </svg>
-            </button>
-
-            <div id="tools-download-list" class="tools-submenu-list" role="group" aria-label="Download files">
-              <a
-                href="https://github.com/g4scumilla/pdffiles/releases/download/pdf-library-v1/PF.inclusion.Form.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                download="PF.inclusion.Form.pdf"
-                id="pf-form-download-link"
-                class="tools-download-link"
-                role="menuitem"
-              >
-                <span class="tools-pdf-badge" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
-                    <path d="M14 2v6h6"></path>
-                    <path d="M12 18v-6"></path>
-                    <path d="m9 15 3 3 3-3"></path>
-                  </svg>
-                </span>
-                <span class="tools-download-meta">
-                  <span class="tools-download-title">PF Inclusion Form</span>
-                  <span class="tools-download-sub">PDF Document</span>
-                </span>
-              </a>
-            </div>
-          </div>
-        </div>
+        <a
+          href="#tools"
+          id="tools-menu-btn"
+          class="btn-topbar"
+          aria-label="Open Tools page"
+        >
+          <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+          </svg>
+          <span>Tools</span>
+        </a>
       </div>
     </header>
 
@@ -153,6 +98,532 @@
     </section>
 
     <main class="container main-shell">
+      <!-- Independent Tools Page View -->
+      <section id="tools-page" class="card card-accent-top tools-page hidden" aria-labelledby="tools-page-title">
+        <div class="tools-page-header">
+          <div class="tools-page-title-wrap">
+            <div class="section-icon section-icon-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </div>
+            <div>
+              <h1 id="tools-page-title" class="card-title">Tools</h1>
+              <p class="card-desc">Select a menu below to view its contents.</p>
+            </div>
+          </div>
+
+          <a href="#portal" id="tools-back-btn" class="btn btn-secondary btn-compact">
+            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"></path>
+            </svg>
+            <span>Back</span>
+          </a>
+        </div>
+
+        <!-- Menu List View (shown by default; no PDFs displayed until clicked) -->
+        <nav id="tools-menu-view" class="tools-link-list" aria-label="Tools menu list">
+          <a href="#tools-download" id="tools-download-link" class="tools-link-row">
+            <span class="tools-link-left">
+              <span class="tools-item-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </span>
+              <span class="tools-link-meta">
+                <span class="tools-link-title">Download</span>
+                <span class="tools-link-sub">Official forms &amp; PDF files</span>
+              </span>
+            </span>
+            <svg class="tools-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"></path>
+            </svg>
+          </a>
+
+          <a href="#tools-id-card" id="tools-id-card-link" class="tools-link-row">
+            <span class="tools-link-left">
+              <span class="tools-item-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <circle cx="8" cy="11" r="2.2"></circle>
+                  <path d="M5.2 16c.5-1.5 1.7-2.3 2.8-2.3s2.3.8 2.8 2.3"></path>
+                  <line x1="14" y1="10" x2="19" y2="10"></line>
+                  <line x1="14" y1="14" x2="18" y2="14"></line>
+                </svg>
+              </span>
+              <span class="tools-link-meta">
+                <span class="tools-link-title">ID Card</span>
+                <span class="tools-link-sub">Employee ID card options</span>
+              </span>
+            </span>
+            <svg class="tools-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"></path>
+            </svg>
+          </a>
+        </nav>
+
+        <!-- Download Contents View (shown only when Download menu is clicked) -->
+        <div id="tools-download-view" class="tools-subview hidden" aria-label="Download files">
+          <div class="tools-subview-bar">
+            <a href="#tools" id="tools-download-back" class="tools-sub-back">
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+              <span>All Tools</span>
+            </a>
+            <span class="tools-subview-label">Download</span>
+          </div>
+
+          <div class="tools-link-list">
+            <a
+              href="https://github.com/g4scumilla/pdffiles/releases/download/pdf-library-v1/PF.inclusion.Form.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              download="PF.inclusion.Form.pdf"
+              id="pf-form-download-link"
+              class="tools-link-row"
+            >
+              <span class="tools-link-left">
+                <span class="tools-pdf-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
+                    <path d="M14 2v6h6"></path>
+                    <path d="M12 18v-6"></path>
+                    <path d="m9 15 3 3 3-3"></path>
+                  </svg>
+                </span>
+                <span class="tools-link-meta">
+                  <span class="tools-link-title">PF Inclusion Form</span>
+                  <span class="tools-link-sub">PDF Document · Tap to download</span>
+                </span>
+              </span>
+              <svg class="tools-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- ID Card View (independent from PF Data tab; 2 personnel per A4 page) -->
+        <div id="tools-id-card-view" class="tools-subview hidden" aria-label="ID Card">
+          <div class="tools-subview-bar">
+            <a href="#tools" id="tools-id-card-back" class="tools-sub-back">
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+              <span>All Tools</span>
+            </a>
+            <span class="tools-subview-label">ID Card (2 per A4)</span>
+          </div>
+
+          <form id="idcard-form" class="search-form" novalidate>
+            <p class="field-label idcard-form-heading">
+              Enter 2 Clock Numbers for ID card creation application
+            </p>
+            <div class="idcard-inputs-grid">
+              <div class="idcard-field-box">
+                <label for="idcard-clock-1" class="idcard-sub-label">Personnel 1 — Clock No.</label>
+                <div class="input-icon-wrap">
+                  <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 9h16"></path>
+                    <path d="M4 15h16"></path>
+                    <path d="M10 3 8 21"></path>
+                    <path d="M16 3l-2 18"></path>
+                  </svg>
+                  <input
+                    id="idcard-clock-1"
+                    name="idcardClock1"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    enterkeyhint="next"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="text-input text-input-with-icon mono-input"
+                    placeholder="e.g. 98450"
+                  />
+                </div>
+              </div>
+
+              <div class="idcard-field-box">
+                <label for="idcard-clock-2" class="idcard-sub-label">Personnel 2 — Clock No.</label>
+                <div class="input-icon-wrap">
+                  <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M4 9h16"></path>
+                    <path d="M4 15h16"></path>
+                    <path d="M10 3 8 21"></path>
+                    <path d="M16 3l-2 18"></path>
+                  </svg>
+                  <input
+                    id="idcard-clock-2"
+                    name="idcardClock2"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    enterkeyhint="done"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="text-input text-input-with-icon mono-input"
+                    placeholder="e.g. 38075"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="action-bar action-bar-split idcard-form-actions">
+              <button type="submit" id="idcard-generate-btn" class="btn btn-primary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+                <span>Review &amp; Edit</span>
+              </button>
+              <button type="button" id="idcard-reset-btn" class="btn btn-secondary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="idcard-error" class="status-box status-error hidden" role="alert" aria-live="assertive">
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 8v4"></path>
+              <path d="M12 16h.01"></path>
+            </svg>
+            <span id="idcard-error-text"></span>
+          </div>
+
+          <!-- Step 2: Review & Edit Before A4 PDF -->
+          <div id="idcard-review-panel" class="idcard-review-panel hidden" aria-live="polite">
+            <div class="idcard-review-banner">
+              <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+              <span>Review and edit details below if required before creating the A4 PDF.</span>
+            </div>
+
+            <div class="idcard-review-grid">
+              <!-- Personnel 1 Editable Card -->
+              <section class="idcard-review-card" aria-label="Review Personnel 1">
+                <div class="idcard-review-card-head">
+                  <span class="idcard-review-card-title">Personnel 1</span>
+                  <span id="idcard-review-p1-badge" class="idcard-review-badge">Clock: —</span>
+                </div>
+                <div class="idcard-edit-fields">
+                  <div class="idcard-edit-field idcard-edit-wide">
+                    <label for="idcard-edit-p1-name" class="idcard-edit-label">1. নাম (Name)</label>
+                    <input id="idcard-edit-p1-name" type="text" class="text-input idcard-edit-input" placeholder="নাম লিখুন" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-rank" class="idcard-edit-label">2. পদবী (Rank)</label>
+                    <input id="idcard-edit-p1-rank" type="text" class="text-input idcard-edit-input" placeholder="পদবী" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-clock" class="idcard-edit-label">3. ক্লক নং (Clock)</label>
+                    <input id="idcard-edit-p1-clock" type="text" inputmode="numeric" pattern="[0-9]*" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-joining" class="idcard-edit-label">4. যোগদানের তারিখ</label>
+                    <input id="idcard-edit-p1-joining" type="text" class="text-input idcard-edit-input" placeholder="তারিখ" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-phone" class="idcard-edit-label">5. ফোন নাম্বার</label>
+                    <input id="idcard-edit-p1-phone" type="text" inputmode="tel" class="text-input idcard-edit-input mono-input" placeholder="ফোন নাম্বার" />
+                  </div>
+                  <div class="idcard-edit-field idcard-edit-wide">
+                    <label for="idcard-edit-p1-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
+                    <input id="idcard-edit-p1-address" type="text" class="text-input idcard-edit-input" placeholder="গ্রাম, পো, থানা, জেলা" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-blood" class="idcard-edit-label">7. রক্তের গ্রুপ</label>
+                    <input id="idcard-edit-p1-blood" type="text" class="text-input idcard-edit-input" placeholder="যেমন: বি+" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p1-type" class="idcard-edit-label">9. কাজের ধরন</label>
+                    <input id="idcard-edit-p1-type" type="text" class="text-input idcard-edit-input" placeholder="যেমন: স্থায়ী" />
+                  </div>
+                  <div class="idcard-edit-field idcard-edit-wide">
+                    <label for="idcard-edit-p1-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
+                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র নম্বর" />
+                  </div>
+                </div>
+              </section>
+
+              <!-- Personnel 2 Editable Card -->
+              <section class="idcard-review-card" aria-label="Review Personnel 2">
+                <div class="idcard-review-card-head">
+                  <span class="idcard-review-card-title">Personnel 2</span>
+                  <span id="idcard-review-p2-badge" class="idcard-review-badge">Clock: —</span>
+                </div>
+                <div class="idcard-edit-fields">
+                  <div class="idcard-edit-field idcard-edit-wide">
+                    <label for="idcard-edit-p2-name" class="idcard-edit-label">1. নাম (Name)</label>
+                    <input id="idcard-edit-p2-name" type="text" class="text-input idcard-edit-input" placeholder="নাম লিখুন" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-rank" class="idcard-edit-label">2. পদবী (Rank)</label>
+                    <input id="idcard-edit-p2-rank" type="text" class="text-input idcard-edit-input" placeholder="পদবী" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-clock" class="idcard-edit-label">3. ক্লক নং (Clock)</label>
+                    <input id="idcard-edit-p2-clock" type="text" inputmode="numeric" pattern="[0-9]*" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-joining" class="idcard-edit-label">4. যোগদানের তারিখ</label>
+                    <input id="idcard-edit-p2-joining" type="text" class="text-input idcard-edit-input" placeholder="তারিখ" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-phone" class="idcard-edit-label">5. ফোন নাম্বার</label>
+                    <input id="idcard-edit-p2-phone" type="text" inputmode="tel" class="text-input idcard-edit-input mono-input" placeholder="ফোন নাম্বার" />
+                  </div>
+                  <div class="idcard-edit-field idcard-edit-wide">
+                    <label for="idcard-edit-p2-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
+                    <input id="idcard-edit-p2-address" type="text" class="text-input idcard-edit-input" placeholder="গ্রাম, পো, থানা, জেলা" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-blood" class="idcard-edit-label">7. রক্তের গ্রুপ</label>
+                    <input id="idcard-edit-p2-blood" type="text" class="text-input idcard-edit-input" placeholder="যেমন: বি+" />
+                  </div>
+                  <div class="idcard-edit-field">
+                    <label for="idcard-edit-p2-type" class="idcard-edit-label">9. কাজের ধরন</label>
+                    <input id="idcard-edit-p2-type" type="text" class="text-input idcard-edit-input" placeholder="যেমন: স্থায়ী" />
+                  </div>
+                  <div class="idcard-edit-field idcard-edit-wide">
+                    <label for="idcard-edit-p2-nid" class="idcard-edit-label">8. জাতীয় পরিচয়পত্র (NID)</label>
+                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input mono-input" placeholder="জাতীয় পরিচয়পত্র নম্বর" />
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div class="action-bar action-bar-split idcard-review-actions">
+              <button type="button" id="idcard-preview-btn" class="btn btn-primary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
+                  <path d="M14 2v6h6"></path>
+                  <path d="M9 13h6"></path>
+                  <path d="M9 17h4"></path>
+                </svg>
+                <span>Preview A4 Sheet</span>
+              </button>
+              <button type="button" id="idcard-change-clocks-btn" class="btn btn-secondary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6"></path>
+                </svg>
+                <span>Change Clocks</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="idcard-result" class="idcard-result hidden" aria-live="polite">
+            <div class="idcard-a4-scroll">
+              <div id="idcard-a4-sheet" class="idcard-a4-sheet" lang="bn">
+                <!-- Personnel 1 Form -->
+                <div class="idcard-form-block">
+                  <table class="idcard-sheet-table" aria-label="ID Card Form Personnel 1">
+                    <colgroup>
+                      <col class="col-sl" />
+                      <col class="col-label" />
+                      <col class="col-value" />
+                      <col class="col-photo" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th colspan="4" class="idcard-sheet-title">
+                          <div class="idcard-title-bar">
+                            <span class="idcard-title-text">আইডি কার্ড ফর্ম</span>
+                            <div class="idcard-company-logo-wrap">
+                              <img
+                                src="./assets/aistudio/images__1__44af763e.png"
+                                alt="G4S Logo"
+                                class="idcard-company-logo"
+                                referrerpolicy="no-referrer"
+                              />
+                              <span class="idcard-company-logo-fallback hidden" aria-hidden="true">G4S</span>
+                            </div>
+                          </div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="cell-sl">1</td>
+                        <td class="cell-label">নাম</td>
+                        <td id="idcard-p1-name" class="cell-val"></td>
+                        <td rowspan="5" class="cell-side-box">ছবি (Passport Size)</td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">2</td>
+                        <td class="cell-label">পদবী</td>
+                        <td id="idcard-p1-rank" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">3</td>
+                        <td class="cell-label">ক্লক নং</td>
+                        <td id="idcard-p1-clock" class="cell-val mono-value"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">4</td>
+                        <td class="cell-label">যোগদানের তারিখ</td>
+                        <td id="idcard-p1-joining" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">5</td>
+                        <td class="cell-label">ফোন নাম্বার</td>
+                        <td id="idcard-p1-phone" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">6</td>
+                        <td class="cell-label">স্থায়ী ঠিকানা</td>
+                        <td id="idcard-p1-address" class="cell-val"></td>
+                        <td rowspan="4" class="cell-side-box">স্বাক্ষর</td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">7</td>
+                        <td class="cell-label">রক্তের গ্রুপ</td>
+                        <td id="idcard-p1-blood" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">8</td>
+                        <td class="cell-label">জাতীয় পরিচয়পত্র</td>
+                        <td id="idcard-p1-nid" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">9</td>
+                        <td class="cell-label">কাজের ধরন</td>
+                        <td id="idcard-p1-type" class="cell-val"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="idcard-cut-divider" aria-hidden="true"></div>
+
+                <!-- Personnel 2 Form -->
+                <div class="idcard-form-block">
+                  <table class="idcard-sheet-table" aria-label="ID Card Form Personnel 2">
+                    <colgroup>
+                      <col class="col-sl" />
+                      <col class="col-label" />
+                      <col class="col-value" />
+                      <col class="col-photo" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th colspan="4" class="idcard-sheet-title">
+                          <div class="idcard-title-bar">
+                            <span class="idcard-title-text">আইডি কার্ড ফর্ম</span>
+                            <div class="idcard-company-logo-wrap">
+                              <img
+                                src="./assets/aistudio/images__1__44af763e.png"
+                                alt="G4S Logo"
+                                class="idcard-company-logo"
+                                referrerpolicy="no-referrer"
+                              />
+                              <span class="idcard-company-logo-fallback hidden" aria-hidden="true">G4S</span>
+                            </div>
+                          </div>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="cell-sl">1</td>
+                        <td class="cell-label">নাম</td>
+                        <td id="idcard-p2-name" class="cell-val"></td>
+                        <td rowspan="5" class="cell-side-box">ছবি (Passport Size)</td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">2</td>
+                        <td class="cell-label">পদবী</td>
+                        <td id="idcard-p2-rank" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">3</td>
+                        <td class="cell-label">ক্লক নং</td>
+                        <td id="idcard-p2-clock" class="cell-val mono-value"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">4</td>
+                        <td class="cell-label">যোগদানের তারিখ</td>
+                        <td id="idcard-p2-joining" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">5</td>
+                        <td class="cell-label">ফোন নাম্বার</td>
+                        <td id="idcard-p2-phone" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">6</td>
+                        <td class="cell-label">স্থায়ী ঠিকানা</td>
+                        <td id="idcard-p2-address" class="cell-val"></td>
+                        <td rowspan="4" class="cell-side-box">স্বাক্ষর</td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">7</td>
+                        <td class="cell-label">রক্তের গ্রুপ</td>
+                        <td id="idcard-p2-blood" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">8</td>
+                        <td class="cell-label">জাতীয় পরিচয়পত্র</td>
+                        <td id="idcard-p2-nid" class="cell-val"></td>
+                      </tr>
+                      <tr>
+                        <td class="cell-sl">9</td>
+                        <td class="cell-label">কাজের ধরন</td>
+                        <td id="idcard-p2-type" class="cell-val"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div id="idcard-share-status" class="status-box status-info hidden" role="status" aria-live="polite">
+              <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4"></path>
+                <path d="M12 8h.01"></path>
+              </svg>
+              <span id="idcard-share-status-text"></span>
+            </div>
+
+            <div class="action-bar action-bar-split idcard-actions">
+              <button type="button" id="idcard-share-btn" class="btn btn-primary">
+                <span id="idcard-share-spinner" class="spinner spinner-light hidden" aria-hidden="true"></span>
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span id="idcard-share-label">Share PDF</span>
+              </button>
+              <button type="button" id="idcard-edit-again-btn" class="btn btn-secondary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+                <span>Edit Details</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="hero-banner">
         <div class="hero-content">
           <p class="hero-kicker">

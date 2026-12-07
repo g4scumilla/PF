@@ -27,7 +27,8 @@ const state = {
   pfActivatedLoaded: false,
   sheetSyncPromise: null,
   activeSuggestionIndex: -1,
-  currentSuggestions: []
+  currentSuggestions: [],
+  portalStage: 'search'
 };
 
 const els = {
@@ -38,12 +39,35 @@ const els = {
   endpointManageWrap: document.getElementById('endpoint-manage-wrap'),
   changeEndpointBtn: document.getElementById('change-endpoint-btn'),
 
-  toolsMenuWrap: document.getElementById('tools-menu-wrap'),
   toolsMenuBtn: document.getElementById('tools-menu-btn'),
-  toolsDropdown: document.getElementById('tools-dropdown'),
-  toolsDownloadToggle: document.getElementById('tools-download-toggle'),
-  toolsDownloadList: document.getElementById('tools-download-list'),
-  pfFormDownloadLink: document.getElementById('pf-form-download-link'),
+  toolsPage: document.getElementById('tools-page'),
+  toolsBackBtn: document.getElementById('tools-back-btn'),
+  toolsMenuView: document.getElementById('tools-menu-view'),
+  toolsDownloadLink: document.getElementById('tools-download-link'),
+  toolsDownloadView: document.getElementById('tools-download-view'),
+  toolsDownloadBack: document.getElementById('tools-download-back'),
+  toolsIdCardLink: document.getElementById('tools-id-card-link'),
+  toolsIdCardView: document.getElementById('tools-id-card-view'),
+  toolsIdCardBack: document.getElementById('tools-id-card-back'),
+  idcardForm: document.getElementById('idcard-form'),
+  idcardClock1Input: document.getElementById('idcard-clock-1'),
+  idcardClock2Input: document.getElementById('idcard-clock-2'),
+  idcardError: document.getElementById('idcard-error'),
+  idcardErrorText: document.getElementById('idcard-error-text'),
+  idcardReviewPanel: document.getElementById('idcard-review-panel'),
+  idcardReviewP1Badge: document.getElementById('idcard-review-p1-badge'),
+  idcardReviewP2Badge: document.getElementById('idcard-review-p2-badge'),
+  idcardPreviewBtn: document.getElementById('idcard-preview-btn'),
+  idcardChangeClocksBtn: document.getElementById('idcard-change-clocks-btn'),
+  idcardResult: document.getElementById('idcard-result'),
+  idcardA4Sheet: document.getElementById('idcard-a4-sheet'),
+  idcardShareBtn: document.getElementById('idcard-share-btn'),
+  idcardShareSpinner: document.getElementById('idcard-share-spinner'),
+  idcardShareLabel: document.getElementById('idcard-share-label'),
+  idcardShareStatus: document.getElementById('idcard-share-status'),
+  idcardShareStatusText: document.getElementById('idcard-share-status-text'),
+  idcardEditAgainBtn: document.getElementById('idcard-edit-again-btn'),
+  idcardResetBtn: document.getElementById('idcard-reset-btn'),
   lookupSection: document.getElementById('lookup-section'),
   searchForm: document.getElementById('search-form'),
   clockAutocompleteWrap: document.getElementById('clock-autocomplete-wrap'),
@@ -99,6 +123,7 @@ function init() {
     });
   }
 
+  state.portalStage = 'search';
   document.body.dataset.stage = 'search';
   els.labelServiceLength.textContent = 'Service till ' + state.serviceEndDate;
   syncEndpointVisibility();
@@ -112,6 +137,7 @@ function init() {
 
   initToolsMenu();
   initClockAutocomplete();
+  initIdCardTool();
   state.sheetSyncPromise = loadSheetReferenceData();
 }
 
@@ -437,58 +463,452 @@ function selectSuggestion(clock) {
 }
 
 function initToolsMenu() {
-  if (!els.toolsMenuBtn || !els.toolsDropdown || !els.toolsMenuWrap) {
+  syncToolsRoute();
+  window.addEventListener('hashchange', syncToolsRoute);
+
+  if (els.toolsMenuBtn) {
+    els.toolsMenuBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools');
+    });
+  }
+
+  if (els.toolsBackBtn) {
+    els.toolsBackBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#portal');
+    });
+  }
+
+  if (els.toolsDownloadLink) {
+    els.toolsDownloadLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools-download');
+    });
+  }
+
+  if (els.toolsDownloadBack) {
+    els.toolsDownloadBack.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools');
+    });
+  }
+
+  if (els.toolsIdCardLink) {
+    els.toolsIdCardLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools-id-card');
+    });
+  }
+
+  if (els.toolsIdCardBack) {
+    els.toolsIdCardBack.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools');
+    });
+  }
+}
+
+const IDCARD_FIELD_KEYS = [
+  'name',
+  'rank',
+  'clock',
+  'joining',
+  'phone',
+  'address',
+  'blood',
+  'nid',
+  'type'
+];
+
+function getIdCardSlotElements(slot) {
+  const fields = {};
+  IDCARD_FIELD_KEYS.forEach((key) => {
+    fields[key] = {
+      input: document.getElementById('idcard-edit-' + slot + '-' + key),
+      cell: document.getElementById('idcard-' + slot + '-' + key)
+    };
+  });
+  return fields;
+}
+
+function syncIdCardSlotToSheet(slot, fields) {
+  IDCARD_FIELD_KEYS.forEach((key) => {
+    const pair = fields[key];
+    if (pair && pair.input && pair.cell) {
+      pair.cell.textContent = pair.input.value.trim();
+    }
+  });
+
+  const badge = slot === 'p1' ? els.idcardReviewP1Badge : els.idcardReviewP2Badge;
+  const clockVal = fields.clock && fields.clock.input ? fields.clock.input.value.trim() : '';
+  if (badge) {
+    badge.textContent = 'Clock: ' + (clockVal || '—');
+  }
+}
+
+function wireIdCardCompanyLogos() {
+  const logos = document.querySelectorAll('.idcard-company-logo');
+  logos.forEach((img) => {
+    let triedPublicPath = false;
+    const fallback = img.parentElement
+      ? img.parentElement.querySelector('.idcard-company-logo-fallback')
+      : null;
+    img.addEventListener('error', () => {
+      if (!triedPublicPath) {
+        triedPublicPath = true;
+        img.src = './public/assets/aistudio/images__1__44af763e.png';
+        return;
+      }
+      img.classList.add('hidden');
+      if (fallback) {
+        fallback.classList.remove('hidden');
+      }
+    });
+  });
+}
+
+function showIdCardShareStatus(type, message) {
+  if (!els.idcardShareStatus || !els.idcardShareStatusText) {
+    return;
+  }
+  els.idcardShareStatus.classList.remove('status-info', 'status-error', 'status-warning');
+  els.idcardShareStatus.classList.add(type === 'error' ? 'status-error' : 'status-info');
+  els.idcardShareStatusText.textContent = message;
+  showElement(els.idcardShareStatus);
+}
+
+function setIdCardSharingState(active) {
+  if (els.idcardShareBtn) {
+    els.idcardShareBtn.disabled = active;
+  }
+  if (els.idcardEditAgainBtn) {
+    els.idcardEditAgainBtn.disabled = active;
+  }
+  if (els.idcardShareLabel) {
+    els.idcardShareLabel.textContent = active ? 'Preparing PDF...' : 'Share PDF';
+  }
+  if (active) {
+    showElement(els.idcardShareSpinner);
+  } else {
+    hideElement(els.idcardShareSpinner);
+  }
+}
+
+async function generateIdCardPdfFile(p1Fields, p2Fields) {
+  if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+    throw new Error('PDF generator is still loading or blocked. Check internet connection and try again.');
+  }
+  if (!els.idcardA4Sheet) {
+    throw new Error('ID Card A4 sheet element not found.');
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    try {
+      await document.fonts.ready;
+    } catch (_) {
+      // Proceed even if fonts readiness rejects
+    }
+  }
+
+  const stage = document.createElement('div');
+  stage.className = 'idcard-a4-pdf-stage';
+  const clone = els.idcardA4Sheet.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+  stage.appendChild(clone);
+  document.body.appendChild(stage);
+
+  try {
+    const imgs = Array.from(stage.querySelectorAll('img'));
+    await Promise.all(
+      imgs.map((img) => {
+        if (img.complete) return Promise.resolve();
+        return new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+          setTimeout(resolve, 1500);
+        });
+      })
+    );
+
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+    const canvas = await window.html2canvas(stage, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      width: stage.offsetWidth,
+      height: stage.offsetHeight,
+      windowWidth: stage.offsetWidth
+    });
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'mm',
+      format: 'a4',
+      compress: true
+    });
+
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const margin = 8;
+    const maxW = pageWidth - margin * 2;
+    const maxH = pageHeight - margin * 2;
+    const ratio = canvas.width / canvas.height;
+
+    let renderW = maxW;
+    let renderH = renderW / ratio;
+    if (renderH > maxH) {
+      renderH = maxH;
+      renderW = renderH * ratio;
+    }
+
+    const x = (pageWidth - renderW) / 2;
+    const y = margin;
+    const imgData = canvas.toDataURL('image/jpeg', 0.96);
+    doc.addImage(imgData, 'JPEG', x, y, renderW, renderH);
+
+    const c1 = (p1Fields.clock && p1Fields.clock.input ? p1Fields.clock.input.value.trim() : '').replace(
+      /[^A-Za-z0-9_-]/g,
+      ''
+    );
+    const c2 = (p2Fields.clock && p2Fields.clock.input ? p2Fields.clock.input.value.trim() : '').replace(
+      /[^A-Za-z0-9_-]/g,
+      ''
+    );
+    const suffix = [c1, c2].filter(Boolean).join('_');
+    const fileName = suffix ? 'ID_Card_Form_' + suffix + '.pdf' : 'ID_Card_Form.pdf';
+
+    const pdfBlob = doc.output('blob');
+    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+    return { pdfBlob, pdfFile, fileName };
+  } finally {
+    stage.remove();
+  }
+}
+
+async function handleShareIdCardPdf(p1Fields, p2Fields) {
+  hideElement(els.idcardShareStatus);
+  syncIdCardSlotToSheet('p1', p1Fields);
+  syncIdCardSlotToSheet('p2', p2Fields);
+  setIdCardSharingState(true);
+
+  try {
+    const { pdfBlob, pdfFile, fileName } = await generateIdCardPdfFile(p1Fields, p2Fields);
+
+    if (typeof navigator.share === 'function') {
+      const canShareFiles =
+        typeof navigator.canShare === 'function' ? navigator.canShare({ files: [pdfFile] }) : true;
+      if (canShareFiles) {
+        try {
+          await navigator.share({
+            files: [pdfFile],
+            title: 'G4S ID Card Form',
+            text: 'ID Card Form (2 Personnel)'
+          });
+          return;
+        } catch (shareErr) {
+          if (shareErr && shareErr.name === 'AbortError') {
+            return;
+          }
+          // Fall back to direct PDF download if file sharing was rejected by the environment
+        }
+      }
+    }
+
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    showIdCardShareStatus(
+      'info',
+      'Direct share is not available in this browser view, so ' + fileName + ' was downloaded instead.'
+    );
+  } catch (err) {
+    showIdCardShareStatus(
+      'error',
+      (err && err.message) || 'Could not generate PDF. Please check your connection and try again.'
+    );
+  } finally {
+    setIdCardSharingState(false);
+  }
+}
+
+function initIdCardTool() {
+  wireIdCardCompanyLogos();
+
+  if (!els.idcardForm || !els.idcardClock1Input || !els.idcardClock2Input) {
     return;
   }
 
-  els.toolsMenuBtn.addEventListener('click', (event) => {
-    event.stopPropagation();
-    const isOpen = !els.toolsDropdown.classList.contains('hidden');
-    setToolsMenuOpen(!isOpen);
+  const p1Fields = getIdCardSlotElements('p1');
+  const p2Fields = getIdCardSlotElements('p2');
+
+  [els.idcardClock1Input, els.idcardClock2Input].forEach((input) => {
+    input.addEventListener('input', () => {
+      hideElement(els.idcardError);
+    });
   });
 
-  if (els.toolsDownloadToggle && els.toolsDownloadList) {
-    els.toolsDownloadToggle.addEventListener('click', (event) => {
-      event.stopPropagation();
-      const isExpanded = els.toolsDownloadToggle.getAttribute('aria-expanded') === 'true';
-      els.toolsDownloadToggle.setAttribute('aria-expanded', String(!isExpanded));
-      if (isExpanded) {
-        hideElement(els.toolsDownloadList);
-      } else {
-        showElement(els.toolsDownloadList);
+  if (p1Fields.clock && p1Fields.clock.input) {
+    p1Fields.clock.input.addEventListener('input', () => {
+      els.idcardClock1Input.value = p1Fields.clock.input.value;
+      syncIdCardSlotToSheet('p1', p1Fields);
+    });
+  }
+
+  if (p2Fields.clock && p2Fields.clock.input) {
+    p2Fields.clock.input.addEventListener('input', () => {
+      els.idcardClock2Input.value = p2Fields.clock.input.value;
+      syncIdCardSlotToSheet('p2', p2Fields);
+    });
+  }
+
+  els.idcardForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    hideElement(els.idcardError);
+    hideElement(els.idcardShareStatus);
+
+    const clock1 = els.idcardClock1Input.value.trim();
+    const clock2 = els.idcardClock2Input.value.trim();
+
+    if (!clock1 && !clock2) {
+      if (els.idcardErrorText) {
+        els.idcardErrorText.textContent = 'Please enter two Clock Numbers before reviewing.';
+      }
+      showElement(els.idcardError);
+      els.idcardClock1Input.focus();
+      return;
+    }
+
+    if (p1Fields.clock && p1Fields.clock.input) {
+      p1Fields.clock.input.value = clock1;
+    }
+    if (p2Fields.clock && p2Fields.clock.input) {
+      p2Fields.clock.input.value = clock2;
+    }
+
+    syncIdCardSlotToSheet('p1', p1Fields);
+    syncIdCardSlotToSheet('p2', p2Fields);
+
+    hideElement(els.idcardResult);
+    showElement(els.idcardReviewPanel);
+    if (els.idcardReviewPanel) {
+      els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  if (els.idcardPreviewBtn) {
+    els.idcardPreviewBtn.addEventListener('click', () => {
+      hideElement(els.idcardShareStatus);
+      syncIdCardSlotToSheet('p1', p1Fields);
+      syncIdCardSlotToSheet('p2', p2Fields);
+      hideElement(els.idcardReviewPanel);
+      showElement(els.idcardResult);
+      if (els.idcardResult) {
+        els.idcardResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     });
   }
 
-  if (els.pfFormDownloadLink) {
-    els.pfFormDownloadLink.addEventListener('click', () => {
-      setToolsMenuOpen(false);
+  if (els.idcardChangeClocksBtn) {
+    els.idcardChangeClocksBtn.addEventListener('click', () => {
+      hideElement(els.idcardReviewPanel);
+      hideElement(els.idcardResult);
+      hideElement(els.idcardShareStatus);
+      els.idcardClock1Input.focus();
     });
   }
 
-  document.addEventListener('click', (event) => {
-    if (!els.toolsMenuWrap.contains(event.target)) {
-      setToolsMenuOpen(false);
-    }
-  });
+  if (els.idcardEditAgainBtn) {
+    els.idcardEditAgainBtn.addEventListener('click', () => {
+      hideElement(els.idcardResult);
+      hideElement(els.idcardShareStatus);
+      showElement(els.idcardReviewPanel);
+      if (els.idcardReviewPanel) {
+        els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      setToolsMenuOpen(false);
-    }
-  });
+  if (els.idcardShareBtn) {
+    els.idcardShareBtn.addEventListener('click', () => {
+      handleShareIdCardPdf(p1Fields, p2Fields);
+    });
+  }
+
+  if (els.idcardResetBtn) {
+    els.idcardResetBtn.addEventListener('click', () => {
+      els.idcardClock1Input.value = '';
+      els.idcardClock2Input.value = '';
+      [p1Fields, p2Fields].forEach((slotFields) => {
+        IDCARD_FIELD_KEYS.forEach((key) => {
+          const pair = slotFields[key];
+          if (pair && pair.input) pair.input.value = '';
+          if (pair && pair.cell) pair.cell.textContent = '';
+        });
+      });
+      if (els.idcardReviewP1Badge) els.idcardReviewP1Badge.textContent = 'Clock: —';
+      if (els.idcardReviewP2Badge) els.idcardReviewP2Badge.textContent = 'Clock: —';
+      hideElement(els.idcardError);
+      hideElement(els.idcardShareStatus);
+      hideElement(els.idcardReviewPanel);
+      hideElement(els.idcardResult);
+      els.idcardClock1Input.focus();
+    });
+  }
 }
 
-function setToolsMenuOpen(open) {
-  if (!els.toolsMenuBtn || !els.toolsDropdown) {
+function navigateToHash(hash) {
+  if (window.location.hash !== hash) {
+    window.location.hash = hash;
+  } else {
+    syncToolsRoute();
+  }
+}
+
+function syncToolsRoute() {
+  const hash = (window.location.hash || '').toLowerCase();
+  const isToolsRoute =
+    hash === '#tools' || hash === '#tools-download' || hash === '#tools-id-card';
+
+  if (isToolsRoute) {
+    hideClockSuggestions();
+    document.body.dataset.stage = 'tools';
+    showElement(els.toolsPage);
+    if (els.toolsMenuBtn) {
+      els.toolsMenuBtn.classList.add('is-active');
+    }
+
+    if (hash === '#tools-download') {
+      hideElement(els.toolsMenuView);
+      showElement(els.toolsDownloadView);
+      hideElement(els.toolsIdCardView);
+    } else if (hash === '#tools-id-card') {
+      hideElement(els.toolsMenuView);
+      hideElement(els.toolsDownloadView);
+      showElement(els.toolsIdCardView);
+    } else {
+      showElement(els.toolsMenuView);
+      hideElement(els.toolsDownloadView);
+      hideElement(els.toolsIdCardView);
+    }
     return;
   }
-  els.toolsMenuBtn.setAttribute('aria-expanded', String(open));
-  if (open) {
-    showElement(els.toolsDropdown);
-  } else {
-    hideElement(els.toolsDropdown);
+
+  hideElement(els.toolsPage);
+  if (els.toolsMenuBtn) {
+    els.toolsMenuBtn.classList.remove('is-active');
   }
+  document.body.dataset.stage = state.portalStage || 'search';
+  syncEndpointVisibility();
 }
 
 function getConfiguredUrl() {
@@ -677,6 +1097,7 @@ function renderPreview(data) {
   }
 
   hideElement(els.submitError);
+  state.portalStage = 'preview';
   document.body.dataset.stage = 'preview';
   showElement(els.previewSection);
   els.previewSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -821,6 +1242,7 @@ function renderSuccess(data) {
   els.resName.textContent = rec.name || '';
 
   hideElement(els.previewSection);
+  state.portalStage = 'success';
   document.body.dataset.stage = 'success';
   showElement(els.successSection);
   els.successSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -842,6 +1264,7 @@ function resetToSearch() {
   hideElement(els.previewSection);
   hideElement(els.successSection);
   els.confirmSaveBtn.disabled = false;
+  state.portalStage = 'search';
   document.body.dataset.stage = 'search';
   els.clockInput.focus();
 }
