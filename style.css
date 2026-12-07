@@ -612,7 +612,7 @@ body[data-stage="tools"] .portal-grid {
 }
 
 .idcard-sheet-table .col-photo {
-  width: 128px;
+  width: 146px;
 }
 
 .idcard-sheet-table th,
@@ -660,8 +660,44 @@ body[data-stage="tools"] .portal-grid {
   border: 2px solid #0f172a;
 }
 
+.idcard-sheet-table .cell-photo-box {
+  padding: 6px;
+  vertical-align: middle;
+}
+
+.idcard-photo-frame {
+  width: 130px;
+  height: 162px;
+  margin: 0 auto;
+  padding: 8px;
+  border: 1.8px solid #0f172a;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.42;
+  color: #1e293b;
+  background-color: #ffffff;
+  box-sizing: border-box;
+}
+
 .idcard-sheet-table .cell-signature-box {
   background-color: #ffffff;
+  vertical-align: top;
+  padding: 0;
+}
+
+.idcard-signature-header {
+  padding: 4px 6px;
+  border-bottom: 1.5px solid #0f172a;
+  background-color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: #0f172a;
 }
 
 .idcard-cut-divider {
@@ -691,49 +727,72 @@ body[data-stage="tools"] .portal-grid {
   width: 100%;
   min-height: 1075px;
   border: 2.5px solid #0f172a;
-  padding: 20px 24px;
-  gap: 20px;
+  padding: 16px 20px;
+  gap: 12px;
 }
 
 .idcard-a4-pdf-stage .idcard-a4-page-header {
-  padding-bottom: 4px;
+  padding-bottom: 2px;
 }
 
 .idcard-a4-pdf-stage .idcard-company-logo {
-  height: 38px;
-  max-width: 105px;
+  height: 34px;
+  max-width: 96px;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-table {
-  font-size: 14.5px;
-  line-height: 1.35;
+  font-size: 14px;
+  line-height: 1.32;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-table .col-sl {
-  width: 38px;
+  width: 34px;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-table .col-label {
-  width: 122px;
+  width: 116px;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-table .col-photo {
-  width: 146px;
+  width: 178px;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-table th,
 .idcard-a4-pdf-stage .idcard-sheet-table td {
-  padding: 8px 10px;
+  padding: 6.5px 9px;
+}
+
+.idcard-a4-pdf-stage .idcard-sheet-table .cell-photo-box {
+  padding: 6px;
+}
+
+.idcard-a4-pdf-stage .idcard-photo-frame {
+  width: 162px;
+  height: 202px;
+  padding: 10px;
+  border: 2px solid #0f172a;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.idcard-a4-pdf-stage .idcard-sheet-table .cell-signature-box {
+  padding: 0;
+}
+
+.idcard-a4-pdf-stage .idcard-signature-header {
+  padding: 5px 8px;
+  font-size: 13.5px;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-table .cell-address-val {
-  padding: 10px 10px;
-  line-height: 1.48;
+  padding: 8px 9px;
+  line-height: 1.44;
 }
 
 .idcard-a4-pdf-stage .idcard-sheet-title {
-  font-size: 19px;
-  padding: 8px 10px;
+  font-size: 18px;
+  padding: 6px 10px;
 }
 
 @media (max-width: 540px) {
