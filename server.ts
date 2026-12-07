@@ -209,28 +209,50 @@ async function startServer() {
         });
       }
 
-      const ai = getGeminiClient();
-      const response = await runNidExtraction(ai, imageParts);
+      const rawReq = req as unknown as { raw?: { env?: { AI?: { run: (model: string, payload: unknown) => Promise<unknown> } } } };
+      const cfEnv = rawReq.raw ? rawReq.raw.env : null;
+      let parsedData: { name?: string; nid?: string; address?: string; bloodGroup?: string } = {};
 
-      const rawText = (response.text ?? '{}').trim();
-      let parsed: Record<string, unknown> = {};
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        const match = rawText.match(/\{[\s\S]*\}/);
-        if (match) {
-          parsed = JSON.parse(match[0]);
+      if (cfEnv && cfEnv.AI && typeof cfEnv.AI.run === 'function') {
+        const imageBase64 = 'data:' + imageParts[0].inlineData.mimeType + ';base64,' + imageParts[0].inlineData.data;
+        const aiRes = (await cfEnv.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {
+          messages: [
+            { role: 'system', content: 'You are a precise NID card OCR extractor for Bangladesh. Return JSON with name, nid, address, bloodGroup in Bangla.' },
+            { role: 'user', content: 'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), address (ঠিকানা), and bloodGroup (রক্তের গ্রুপ) from this NID card in Bangla. Return valid JSON only.' }
+          ],
+          image: imageBase64
+        })) as { response?: string };
+        const textResp = String(aiRes?.response || '{}');
+        try {
+          parsedData = JSON.parse(textResp);
+        } catch {
+          const match = textResp.match(/\{[\s\S]*\}/);
+          if (match) {
+            parsedData = JSON.parse(match[0]);
+          }
+        }
+      } else {
+        const ai = getGeminiClient();
+        const response = await runNidExtraction(ai, imageParts);
+        const rawText = (response.text ?? '{}').trim();
+        try {
+          parsedData = JSON.parse(rawText);
+        } catch {
+          const match = rawText.match(/\{[\s\S]*\}/);
+          if (match) {
+            parsedData = JSON.parse(match[0]);
+          }
         }
       }
 
-      const cleanedName = cleanExtractedText(parsed.name)
+      const cleanedName = cleanExtractedText(parsedData.name)
         .replace(/^নাম\s*[:ঃ-]?\s*/u, '')
         .trim();
-      const cleanedNid = normalizeNidNumber(cleanExtractedText(parsed.nid));
-      const cleanedAddress = cleanExtractedText(parsed.address)
+      const cleanedNid = normalizeNidNumber(cleanExtractedText(parsedData.nid));
+      const cleanedAddress = cleanExtractedText(parsedData.address)
         .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
         .trim();
-      const cleanedBloodGroup = normalizeBloodGroup(cleanExtractedText(parsed.bloodGroup));
+      const cleanedBloodGroup = normalizeBloodGroup(cleanExtractedText(parsedData.bloodGroup));
 
       return res.json({
         ok: true,
