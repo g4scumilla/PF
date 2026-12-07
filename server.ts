@@ -240,6 +240,22 @@ async function startServer() {
     }
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      hasCustomNidKey: Boolean((process.env.NID_GEMINI_API_KEY || '').trim()),
+      hasDefaultKey: Boolean((process.env.GEMINI_API_KEY || '').trim())
+    });
+  });
+
+  app.use('/api', (err: { status?: number; statusCode?: number; message?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    const status = err?.statusCode || err?.status || 500;
+    res.status(status).json({
+      ok: false,
+      error: status === 413 ? 'Image is too large. Please try a smaller photo.' : err?.message || 'Server error.'
+    });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

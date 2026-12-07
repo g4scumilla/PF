@@ -1100,7 +1100,18 @@ async function handleNidScanFiles(slot, fileList, fields) {
           'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
         );
       }
-      throw new Error('Unexpected server response (' + response.status + '). Please try again.');
+      const previewText = await response.text().catch(() => '');
+      if (/accounts\.google\.com|Sign in/i.test(previewText)) {
+        throw new Error(
+          'Your browser session expired. Please refresh the page and try scanning again.'
+        );
+      }
+      if (/Provident Fund Inclusion Portal|<html/i.test(previewText)) {
+        throw new Error(
+          'This page is serving a static version without the AI backend. Reload AI Studio preview or click Share / Deploy first.'
+        );
+      }
+      throw new Error('Unexpected server response (' + response.status + '). Please refresh and try again.');
     }
 
     const payload = await response.json();
