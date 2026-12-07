@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
@@ -71,7 +72,7 @@ function getGeminiClient(): GoogleGenAI {
   if (!apiKey) {
     throw Object.assign(
       new Error('Gemini API key is not configured on the server. Please check Settings > Secrets.'),
-      { statusCode: 503 }
+      { statusCode: 500 }
     );
   }
   return new GoogleGenAI({
@@ -84,25 +85,87 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-async function generateWithRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
+const NID_SCAN_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+
+function cleanExtractedText(value: unknown): string {
+  const str = String(value || '').trim();
+  if (!str) return '';
+  if (/^(n\/a|na|none|null|unknown|not visible|not available|-+|—|নাই|নেই|পাওয়া যায়নি)$/iu.test(str)) {
+    return '';
+  }
+  return str;
+}
+
+async function runNidExtraction(
+  ai: GoogleGenAI,
+  imageParts: Array<{ inlineData: { mimeType: string; data: string } }>
+) {
   let lastError: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+
+  for (const model of NID_SCAN_MODELS) {
     try {
-      return await fn();
+      return await ai.models.generateContent({
+        model,
+        contents: {
+          parts: [
+            ...imageParts,
+            {
+              text:
+                'Read the provided Bangladesh National ID (NID) card image(s) carefully. ' +
+                'Extract ONLY these 4 fields in Bangla:\n' +
+                '1. name: Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
+                '2. nid: National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
+                '3. address: Permanent address in Bangla (ঠিকানা) without the leading word "ঠিকানা:".\n' +
+                '4. bloodGroup: Blood group in Bangla (e.g., এ+, এ-, বি+, বি-, ও+, ও-, এবি+, এবি-) ONLY if clearly visible on the NID card; otherwise return empty string "".\n' +
+                'If any field is not visible in the provided side(s) of the NID card, return "" (empty string, never "N/A"). Never guess.'
+            }
+          ]
+        },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction:
+            'You are an accurate OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema with all values in Bangla. Leave unseen fields as empty strings "". Never output "N/A".',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              name: {
+                type: Type.STRING,
+                description: 'Cardholder full name in Bangla script, or empty string "" if not visible.'
+              },
+              nid: {
+                type: Type.STRING,
+                description: 'NID number in Bangla digits (০-৯), or empty string "" if not visible.'
+              },
+              address: {
+                type: Type.STRING,
+                description: 'Full address in Bangla without prefix ঠিকানা:, or empty string "" if not visible.'
+              },
+              bloodGroup: {
+                type: Type.STRING,
+                description: 'Blood group in Bangla (e.g. বি+, ও+) ONLY if printed on card, otherwise "".'
+              }
+            },
+            required: ['name', 'nid', 'address', 'bloodGroup']
+          }
+        }
+      });
     } catch (err: unknown) {
       lastError = err;
       const status = (err as { status?: number })?.status;
       const message = String((err as { message?: string })?.message || '');
-      const retryable =
+      const retryNextModel =
         status === 429 ||
+        status === 404 ||
         status === 503 ||
-        /RESOURCE_EXHAUSTED|UNAVAILABLE|ECONNRESET|ETIMEDOUT/i.test(message);
-      if (!retryable || attempt === maxRetries) {
-        throw err;
+        /RESOURCE_EXHAUSTED|NOT_FOUND|UNAVAILABLE|ECONNRESET|ETIMEDOUT/i.test(message);
+      if (retryNextModel) {
+        continue;
       }
-      await new Promise((resolve) => setTimeout(resolve, 600 * Math.pow(2, attempt)));
+      throw err;
     }
   }
+
   throw lastError;
 }
 
@@ -139,55 +202,7 @@ async function startServer() {
       }
 
       const ai = getGeminiClient();
-
-      const response = await generateWithRetry(() =>
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: {
-            parts: [
-              ...imageParts,
-              {
-                text:
-                  'Read the provided Bangladesh National ID (NID) card image(s) carefully. ' +
-                  'Extract ONLY these 4 fields in Bangla:\n' +
-                  '1. name: Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
-                  '2. nid: National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
-                  '3. address: Permanent address in Bangla (ঠিকানা) without the leading word "ঠিকানা:".\n' +
-                  '4. bloodGroup: Blood group in Bangla (e.g., এ+, এ-, বি+, বি-, ও+, ও-, এবি+, এবি-) ONLY if clearly visible on the NID card; otherwise return empty string "".\n' +
-                  'If any field is not visible in the provided side(s) of the NID card, return "" for that field. Never guess.'
-              }
-            ]
-          },
-          config: {
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            systemInstruction:
-              'You are an accurate OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema with all values in Bangla. Leave unseen fields as empty strings "".',
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                name: {
-                  type: Type.STRING,
-                  description: 'Cardholder full name in Bangla script, or empty string if not visible.'
-                },
-                nid: {
-                  type: Type.STRING,
-                  description: 'NID number in Bangla digits (০-৯), or empty string if not visible.'
-                },
-                address: {
-                  type: Type.STRING,
-                  description: 'Full address in Bangla without prefix ঠিকানা:, or empty string if not visible.'
-                },
-                bloodGroup: {
-                  type: Type.STRING,
-                  description: 'Blood group in Bangla (e.g. বি+, ও+) ONLY if printed on card, otherwise "".'
-                }
-              },
-              required: ['name', 'nid', 'address', 'bloodGroup']
-            }
-          }
-        })
-      );
+      const response = await runNidExtraction(ai, imageParts);
 
       const rawText = (response.text ?? '{}').trim();
       let parsed: Record<string, unknown> = {};
@@ -200,14 +215,14 @@ async function startServer() {
         }
       }
 
-      const cleanedName = String(parsed.name || '')
+      const cleanedName = cleanExtractedText(parsed.name)
         .replace(/^নাম\s*[:ঃ-]?\s*/u, '')
         .trim();
-      const cleanedNid = normalizeNidNumber(parsed.nid);
-      const cleanedAddress = String(parsed.address || '')
+      const cleanedNid = normalizeNidNumber(cleanExtractedText(parsed.nid));
+      const cleanedAddress = cleanExtractedText(parsed.address)
         .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
         .trim();
-      const cleanedBloodGroup = normalizeBloodGroup(parsed.bloodGroup);
+      const cleanedBloodGroup = normalizeBloodGroup(cleanExtractedText(parsed.bloodGroup));
 
       return res.json({
         ok: true,
@@ -225,15 +240,41 @@ async function startServer() {
       const rawMessage = String((err as { message?: string })?.message || 'Failed to scan NID card.');
       let friendlyMessage = rawMessage;
 
-      if (statusCode === 403 || statusCode === 400 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMessage)) {
+      if (
+        statusCode === 401 ||
+        statusCode === 403 ||
+        /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|UNAUTHENTICATED/i.test(rawMessage)
+      ) {
         friendlyMessage =
-          'Gemini API key error. Please check your GEMINI_API_KEY in the Settings > Secrets panel.';
+          'Gemini API key error. Please check your NID_GEMINI_API_KEY in the Settings > Secrets panel.';
+      } else if (statusCode === 400) {
+        friendlyMessage = 'Could not read that image. Please take a clearer photo and try again.';
       } else if (statusCode === 429 || /RESOURCE_EXHAUSTED/i.test(rawMessage)) {
-        friendlyMessage = 'AI scanner is busy right now. Please wait a few seconds and try again.';
+        const retryMatch = rawMessage.match(/retry in\s+([0-9]+(?:\.[0-9]+)?s?)/i);
+        if (/limit:\s*0\b/i.test(rawMessage)) {
+          friendlyMessage =
+            'Free-tier quota is 0 for this API key project. Check the key on aistudio.google.com or wait until quota activates.';
+        } else if (retryMatch) {
+          friendlyMessage =
+            'Free-tier rate limit reached. Please wait ' + retryMatch[1] + ' and try again.';
+        } else {
+          friendlyMessage =
+            'Free-tier quota/rate limit reached on your API key (' +
+            rawMessage.slice(0, 140) +
+            ').';
+        }
+      } else if (statusCode === 503 || /UNAVAILABLE/i.test(rawMessage)) {
+        friendlyMessage = 'Gemini servers are temporarily busy right now. Please try again in a few seconds.';
       }
 
       console.error('NID scan error:', err);
-      return res.status(statusCode >= 400 && statusCode < 600 ? statusCode : 500).json({
+      const safeHttpStatus =
+        statusCode === 502 || statusCode === 503 || statusCode === 504
+          ? 429
+          : statusCode >= 400 && statusCode < 600
+            ? statusCode
+            : 500;
+      return res.status(safeHttpStatus).json({
         ok: false,
         error: friendlyMessage
       });
@@ -256,7 +297,13 @@ async function startServer() {
     });
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  const distDir = path.resolve(__dirname, 'dist');
+  const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
+  const useStaticProd =
+    process.env.NODE_ENV === 'production' ||
+    (process.env.NODE_ENV !== 'development' && hasBuiltDist);
+
+  if (!useStaticProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -264,7 +311,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

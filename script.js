@@ -1082,60 +1082,130 @@ async function handleNidScanFiles(slot, fileList, fields) {
   setIdCardNidStatus(
     slot,
     'loading',
-    'Reading NID card (' + files.length + (files.length === 1 ? ' image' : ' images') + ') with AI...'
+    'Scanning NID card with Tesseract OCR (' + files.length + (files.length === 1 ? ' image' : ' images') + ')...'
   );
 
   try {
-    const encodedImages = await Promise.all(files.map((file) => compressImageForNidScan(file)));
-    const response = await fetch('/api/nid-scan', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ images: encodedImages })
-    });
-
-    const contentType = (response.headers.get('content-type') || '').toLowerCase();
-    if (!contentType.includes('application/json')) {
-      if (response.status === 404 || response.status === 405) {
-        throw new Error(
-          'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
-        );
-      }
-      const previewText = await response.text().catch(() => '');
-      if (/accounts\.google\.com|Sign in/i.test(previewText)) {
-        throw new Error(
-          'Your browser session expired. Please refresh the page and try scanning again.'
-        );
-      }
-      if (/Provident Fund Inclusion Portal|<html/i.test(previewText)) {
-        throw new Error(
-          'This page is serving a static version without the AI backend. Reload AI Studio preview or click Share / Deploy first.'
-        );
-      }
-      throw new Error('Unexpected server response (' + response.status + '). Please refresh and try again.');
+    if (!window.Tesseract || typeof window.Tesseract.recognize !== 'function') {
+      throw new Error('Tesseract OCR library is still loading. Please wait a second and try again.');
     }
 
-    const payload = await response.json();
-    if (!response.ok || !payload || payload.ok !== true || !payload.data) {
-      throw new Error((payload && payload.error) || 'Could not extract NID card details.');
+    let combinedText = '';
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      setIdCardNidStatus(
+        slot,
+        'loading',
+        'Processing image ' + (i + 1) + ' of ' + files.length + '...'
+      );
+      const dataUrl = await readFileAsDataUrl(file);
+      const result = await window.Tesseract.recognize(dataUrl, 'ben+eng', {
+        logger: (m) => {
+          if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+            const pct = Math.round(m.progress * 100);
+            setIdCardNidStatus(
+              slot,
+              'loading',
+              'OCR recognizing image ' + (i + 1) + ' (' + pct + '%)...'
+            );
+          }
+        }
+      });
+      if (result && result.data && result.data.text) {
+        combinedText += '\n' + result.data.text;
+      }
     }
 
-    const d = payload.data;
+    const rawText = combinedText.trim();
+    if (!rawText) {
+      throw new Error('No text could be extracted from the NID card image.');
+    }
+
+    const lines = rawText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let extractedName = '';
+    let extractedNid = '';
+    let extractedAddress = '';
+    let extractedBlood = '';
+
+    const bloodMatch = rawText.match(/\b(A|B|AB|O)\s*[\+\-]\b/i) || rawText.match(/\b(এ|বি|এবি|ও)\s*[\+\-]/u);
+    if (bloodMatch) {
+      const bNorm = bloodMatch[0].toUpperCase().replace(/\s+/g, '');
+      const map = { 'A+': 'এ+', 'A-': 'এ-', 'B+': 'বি+', 'B-': 'বি-', 'O+': 'ও+', 'O-': 'ও-', 'AB+': 'এবি+', 'AB-': 'এবি-' };
+      extractedBlood = map[bNorm] || toBanglaDigits(bNorm);
+    }
+
+    const nidMatch = rawText.match(/\b([0-9০-৯]{10,17})\b/);
+    if (nidMatch) {
+      extractedNid = toBanglaDigits(nidMatch[1].replace(/[^0-9০-৯]/g, ''));
+    }
+
+    const addressParts = [];
+    let captureAddress = false;
+
+    for (const line of lines) {
+      if (/ঠিকানা|Address|গ্রাম|উপজেলা|থানা|জেলা|পোস্ট/iu.test(line)) {
+        captureAddress = true;
+        const cleaned = line.replace(/^(স্থায়ী ঠিকানা|ঠিকানা|Address)\s*[:ঃ-]?\s*/ui, '').trim();
+        if (cleaned && cleaned.length > 3) {
+          addressParts.push(cleaned);
+        }
+        continue;
+      }
+      if (captureAddress && line.length > 2) {
+        if (/Card No|ID NO|Birth|Name|নাম|পিতা|মাতা/iu.test(line)) {
+          captureAddress = false;
+        } else {
+          addressParts.push(line);
+        }
+      }
+
+      if (!extractedName && (/নাম\s*[:ঃ-]/u.test(line) || /Name\s*:/i.test(line))) {
+        const candidate = line.replace(/^(নাম\s*\(Name\)|নাম|Name)\s*[:ঃ-]?\s*/ui, '').trim();
+        if (candidate && candidate.length > 2) {
+          extractedName = candidate;
+        }
+      }
+    }
+
+    if (!extractedName) {
+      for (const line of lines) {
+        if (
+          !/Bangla|Bangladesh|Election|Commission|National|Card|Government|পরিচয়|প্রজাতন্ত্রী|বাংলাদেশ|নির্বাচন|কমিশন/iu.test(
+            line
+          ) &&
+          !/[0-9০-৯]{8,}/.test(line) &&
+          line.length >= 4 &&
+          line.length <= 40
+        ) {
+          extractedName = line;
+          break;
+        }
+      }
+    }
+
+    if (addressParts.length > 0) {
+      extractedAddress = addressParts.join(', ').replace(/^[,;\s]+/, '');
+    }
+
     const filledLabels = [];
-
-    if (d.name && fields.name && fields.name.input) {
-      fields.name.input.value = d.name;
+    if (extractedName && fields.name && fields.name.input) {
+      fields.name.input.value = extractedName;
       filledLabels.push('Name');
     }
-    if (d.nid && fields.nid && fields.nid.input) {
-      fields.nid.input.value = toBanglaDigits(d.nid);
+    if (extractedNid && fields.nid && fields.nid.input) {
+      fields.nid.input.value = extractedNid;
       filledLabels.push('NID No.');
     }
-    if (d.address && fields.address && fields.address.input) {
-      fields.address.input.value = d.address;
+    if (extractedAddress && fields.address && fields.address.input) {
+      fields.address.input.value = extractedAddress;
       filledLabels.push('Address');
     }
-    if (d.bloodGroup && fields.blood && fields.blood.input) {
-      fields.blood.input.value = d.bloodGroup;
+    if (extractedBlood && fields.blood && fields.blood.input) {
+      fields.blood.input.value = extractedBlood;
       filledLabels.push('Blood Group');
     }
 
@@ -1145,22 +1215,22 @@ async function handleNidScanFiles(slot, fileList, fields) {
       setIdCardNidStatus(
         slot,
         'error',
-        'No readable Bangla Name, NID, Address, or Blood Group found. Try a clearer photo.'
+        'Could not auto-extract fields clearly. You can edit them manually below.'
       );
       return;
     }
 
-    let msg = 'Filled in Bangla: ' + filledLabels.join(', ') + '.';
-    if (!d.address || !d.bloodGroup) {
-      msg += ' Scan the back side too if Address or Blood Group is on the back.';
-    }
-    setIdCardNidStatus(slot, 'success', msg);
+    setIdCardNidStatus(
+      slot,
+      'success',
+      'OCR extracted: ' + filledLabels.join(', ') + '. Please review/edit if needed.'
+    );
   } catch (err) {
-    const message =
-      err && err.name === 'TypeError'
-        ? 'Could not reach AI scanner server. Please check your connection or fill manually.'
-        : (err && err.message) || 'Failed to scan NID card.';
-    setIdCardNidStatus(slot, 'error', message);
+    setIdCardNidStatus(
+      slot,
+      'error',
+      (err && err.message) || 'OCR scanning failed. Please fill manually.'
+    );
   } finally {
     setIdCardNidBusy(slot, false);
   }
