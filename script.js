@@ -539,6 +539,74 @@ const IDCARD_DEFAULTS = {
   division: 'সার্ভিস অপারেশনস'
 };
 
+const CLIENT_BLOOD_GROUP_MAP = {
+  'A+': 'এ পজিটিভ',
+  'A +': 'এ পজিটিভ',
+  'A POSITIVE': 'এ পজিটিভ',
+  'A-': 'এ নেগেটিভ',
+  'A -': 'এ নেগেটিভ',
+  'A NEGATIVE': 'এ নেগেটিভ',
+  'B+': 'বি পজিটিভ',
+  'B +': 'বি পজিটিভ',
+  'B POSITIVE': 'বি পজিটিভ',
+  'B-': 'বি নেগেটিভ',
+  'B -': 'বি নেগেটিভ',
+  'B NEGATIVE': 'বি নেগেটিভ',
+  'O+': 'ও পজিটিভ',
+  'O +': 'ও পজিটিভ',
+  'O POSITIVE': 'ও পজিটিভ',
+  'O-': 'ও নেগেটিভ',
+  'O -': 'ও নেগেটিভ',
+  'O NEGATIVE': 'ও নেগেটিভ',
+  'AB+': 'এবি পজিটিভ',
+  'AB +': 'এবি পজিটিভ',
+  'AB POSITIVE': 'এবি পজিটিভ',
+  'AB-': 'এবি নেগেটিভ',
+  'AB -': 'এবি নেগেটিভ',
+  'AB NEGATIVE': 'এবি নেগেটিভ',
+  'এ+': 'এ পজিটিভ',
+  'এ-': 'এ নেগেটিভ',
+  'বি+': 'বি পজিটিভ',
+  'বি-': 'বি নেগেটিভ',
+  'ও+': 'ও পজিটিভ',
+  'ও-': 'ও নেগেটিভ',
+  'এবি+': 'এবি পজিটিভ',
+  'এবি-': 'এবি নেগেটিভ',
+  'এ পজিটিভ': 'এ পজিটিভ',
+  'এ পিজিটিভ': 'এ পজিটিভ',
+  'এ পজেটিভ': 'এ পজিটিভ',
+  'এ নেগেটিভ': 'এ নেগেটিভ',
+  'এ নেগেটীভ': 'এ নেগেটিভ',
+  'বি পজিটিভ': 'বি পজিটিভ',
+  'বি পিজিটিভ': 'বি পজিটিভ',
+  'বি পজেটিভ': 'বি পজিটিভ',
+  'বি নেগেটিভ': 'বি নেগেটিভ',
+  'বি নেগেটীভ': 'বি নেগেটিভ',
+  'ও পজিটিভ': 'ও পজিটিভ',
+  'ও পিজিটিভ': 'ও পজিটিভ',
+  'ও পজেটিভ': 'ও পজিটিভ',
+  'ও নেগেটিভ': 'ও নেগেটিভ',
+  'ও নেগেটীভ': 'ও নেগেটিভ',
+  'এবি পজিটিভ': 'এবি পজিটিভ',
+  'এবি পিজিটিভ': 'এবি পজিটিভ',
+  'এবি পজেটিভ': 'এবি পজিটিভ',
+  'এবি নেগেটিভ': 'এবি নেগেটিভ',
+  'এবি নেগেটীভ': 'এবি নেগেটিভ'
+};
+
+function normalizeBloodGroupToBangla(raw) {
+  if (!raw) return '';
+  const str = String(raw).trim();
+  if (!str) return '';
+  const upper = str.toUpperCase().replace(/\s+/g, ' ').trim();
+  if (CLIENT_BLOOD_GROUP_MAP[upper]) return CLIENT_BLOOD_GROUP_MAP[upper];
+  const compact = upper.replace(/\s+/g, '');
+  if (CLIENT_BLOOD_GROUP_MAP[compact]) return CLIENT_BLOOD_GROUP_MAP[compact];
+  const signMatch = str.replace(/\s+/g, '');
+  if (CLIENT_BLOOD_GROUP_MAP[signMatch]) return CLIENT_BLOOD_GROUP_MAP[signMatch];
+  return str;
+}
+
 const RANK_BANGLA_MAP = {
   'security guard': 'সিকিউরিটি গার্ড',
   supervisor: 'সুপারভাইজার',
@@ -778,8 +846,12 @@ function syncIdCardSlotToSheet(slot, fields) {
     const pair = fields[key];
     if (pair && pair.input && pair.cell) {
       const raw = pair.input.value.trim();
-      const useBanglaDigits = key === 'clock' || key === 'phone' || key === 'nid';
-      pair.cell.textContent = useBanglaDigits ? toBanglaDigits(raw) : raw;
+      if (key === 'blood') {
+        pair.cell.textContent = normalizeBloodGroupToBangla(raw);
+      } else {
+        const useBanglaDigits = key === 'clock' || key === 'phone' || key === 'nid';
+        pair.cell.textContent = useBanglaDigits ? toBanglaDigits(raw) : raw;
+      }
     }
   });
 
@@ -1082,131 +1154,82 @@ async function handleNidScanFiles(slot, fileList, fields) {
   setIdCardNidStatus(
     slot,
     'loading',
-    'Scanning NID card with Tesseract OCR (' + files.length + (files.length === 1 ? ' image' : ' images') + ')...'
+    'Analyzing NID card (' + files.length + (files.length === 1 ? ' image' : ' images') + ')...'
   );
 
   try {
-    if (!window.Tesseract || typeof window.Tesseract.recognize !== 'function') {
-      throw new Error('Tesseract OCR library is still loading. Please wait a second and try again.');
-    }
+    const isCloudflareStatic =
+      window.location.hostname.includes('.workers.dev') ||
+      window.location.hostname.includes('pages.dev') ||
+      window.location.hostname.includes('github.io');
 
-    let combinedText = '';
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      setIdCardNidStatus(
-        slot,
-        'loading',
-        'Processing image ' + (i + 1) + ' of ' + files.length + '...'
-      );
-      const dataUrl = await readFileAsDataUrl(file);
-      const result = await window.Tesseract.recognize(dataUrl, 'ben+eng', {
-        logger: (m) => {
-          if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-            const pct = Math.round(m.progress * 100);
-            setIdCardNidStatus(
-              slot,
-              'loading',
-              'OCR recognizing image ' + (i + 1) + ' (' + pct + '%)...'
-            );
-          }
-        }
+    const imagePayloads = [];
+    for (const file of files) {
+      const comp = await compressImageForNidScan(file);
+      imagePayloads.push({
+        mimeType: comp.mimeType,
+        data: comp.data
       });
-      if (result && result.data && result.data.text) {
-        combinedText += '\n' + result.data.text;
-      }
     }
 
-    const rawText = combinedText.trim();
-    if (!rawText) {
-      throw new Error('No text could be extracted from the NID card image.');
-    }
+    let resultData = null;
 
-    const lines = rawText
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+    try {
+      const resp = await fetch('./api/nid-scan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ images: imagePayloads })
+      });
 
-    let extractedName = '';
-    let extractedNid = '';
-    let extractedAddress = '';
-    let extractedBlood = '';
+      const json = await resp.json().catch(() => null);
 
-    const bloodMatch = rawText.match(/\b(A|B|AB|O)\s*[\+\-]\b/i) || rawText.match(/\b(এ|বি|এবি|ও)\s*[\+\-]/u);
-    if (bloodMatch) {
-      const bNorm = bloodMatch[0].toUpperCase().replace(/\s+/g, '');
-      const map = { 'A+': 'এ+', 'A-': 'এ-', 'B+': 'বি+', 'B-': 'বি-', 'O+': 'ও+', 'O-': 'ও-', 'AB+': 'এবি+', 'AB-': 'এবি-' };
-      extractedBlood = map[bNorm] || toBanglaDigits(bNorm);
-    }
-
-    const nidMatch = rawText.match(/\b([0-9০-৯]{10,17})\b/);
-    if (nidMatch) {
-      extractedNid = toBanglaDigits(nidMatch[1].replace(/[^0-9০-৯]/g, ''));
-    }
-
-    const addressParts = [];
-    let captureAddress = false;
-
-    for (const line of lines) {
-      if (/ঠিকানা|Address|গ্রাম|উপজেলা|থানা|জেলা|পোস্ট/iu.test(line)) {
-        captureAddress = true;
-        const cleaned = line.replace(/^(স্থায়ী ঠিকানা|ঠিকানা|Address)\s*[:ঃ-]?\s*/ui, '').trim();
-        if (cleaned && cleaned.length > 3) {
-          addressParts.push(cleaned);
+      if (!resp.ok || !json || !json.ok) {
+        if (isCloudflareStatic && (resp.status === 404 || resp.status === 405 || !resp.ok)) {
+          throw new Error(
+            'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
+          );
         }
-        continue;
-      }
-      if (captureAddress && line.length > 2) {
-        if (/Card No|ID NO|Birth|Name|নাম|পিতা|মাতা/iu.test(line)) {
-          captureAddress = false;
-        } else {
-          addressParts.push(line);
-        }
+        throw new Error(
+          (json && json.error) ||
+            'Failed to scan NID card (HTTP ' + resp.status + '). Please fill manually.'
+        );
       }
 
-      if (!extractedName && (/নাম\s*[:ঃ-]/u.test(line) || /Name\s*:/i.test(line))) {
-        const candidate = line.replace(/^(নাম\s*\(Name\)|নাম|Name)\s*[:ঃ-]?\s*/ui, '').trim();
-        if (candidate && candidate.length > 2) {
-          extractedName = candidate;
-        }
+      resultData = json.data;
+    } catch (fetchErr) {
+      if (isCloudflareStatic) {
+        throw new Error(
+          'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
+        );
       }
+      throw fetchErr;
     }
 
-    if (!extractedName) {
-      for (const line of lines) {
-        if (
-          !/Bangla|Bangladesh|Election|Commission|National|Card|Government|পরিচয়|প্রজাতন্ত্রী|বাংলাদেশ|নির্বাচন|কমিশন/iu.test(
-            line
-          ) &&
-          !/[0-9০-৯]{8,}/.test(line) &&
-          line.length >= 4 &&
-          line.length <= 40
-        ) {
-          extractedName = line;
-          break;
-        }
-      }
-    }
-
-    if (addressParts.length > 0) {
-      extractedAddress = addressParts.join(', ').replace(/^[,;\s]+/, '');
+    if (!resultData) {
+      throw new Error('Could not extract details from the NID image.');
     }
 
     const filledLabels = [];
-    if (extractedName && fields.name && fields.name.input) {
-      fields.name.input.value = extractedName;
-      filledLabels.push('Name');
+    if (resultData.name && fields.name && fields.name.input) {
+      fields.name.input.value = resultData.name;
+      filledLabels.push('নাম');
     }
-    if (extractedNid && fields.nid && fields.nid.input) {
-      fields.nid.input.value = extractedNid;
-      filledLabels.push('NID No.');
+    if (resultData.nid && fields.nid && fields.nid.input) {
+      fields.nid.input.value = toBanglaDigits(resultData.nid);
+      filledLabels.push('এনআইডি');
     }
-    if (extractedAddress && fields.address && fields.address.input) {
-      fields.address.input.value = extractedAddress;
-      filledLabels.push('Address');
+    if (resultData.address && fields.address && fields.address.input) {
+      fields.address.input.value = resultData.address;
+      filledLabels.push('ঠিকানা');
     }
-    if (extractedBlood && fields.blood && fields.blood.input) {
-      fields.blood.input.value = extractedBlood;
-      filledLabels.push('Blood Group');
+    if (resultData.bloodGroup && fields.blood && fields.blood.input) {
+      const norm = normalizeBloodGroupToBangla(resultData.bloodGroup);
+      if (norm) {
+        fields.blood.input.value = norm;
+        filledLabels.push('রক্তের গ্রুপ (' + norm + ')');
+      }
     }
 
     syncIdCardSlotToSheet(slot, fields);
@@ -1223,13 +1246,13 @@ async function handleNidScanFiles(slot, fileList, fields) {
     setIdCardNidStatus(
       slot,
       'success',
-      'OCR extracted: ' + filledLabels.join(', ') + '. Please review/edit if needed.'
+      'AI স্ক্যান সম্পন্ন: ' + filledLabels.join(', ') + ' সফলভাবে লোড হয়েছে।'
     );
   } catch (err) {
     setIdCardNidStatus(
       slot,
       'error',
-      (err && err.message) || 'OCR scanning failed. Please fill manually.'
+      (err && err.message) || 'NID scan failed. Please fill manually.'
     );
   } finally {
     setIdCardNidBusy(slot, false);
