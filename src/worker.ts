@@ -24,23 +24,52 @@ interface ExtractedNidFields {
   address: string;
 }
 
+type FieldIssueCode =
+  | 'ok'
+  | 'front_only'
+  | 'back_only'
+  | 'blurry'
+  | 'glare_or_dark'
+  | 'cropped'
+  | 'not_nid'
+  | 'unreadable';
+
+interface NidScanDiagnostics {
+  addressStatus: FieldIssueCode;
+  frontStatus: FieldIssueCode;
+  reason: string;
+}
+
+interface ExtractionOutcome {
+  fields: ExtractedNidFields;
+  diagnostics: NidScanDiagnostics;
+}
+
 interface RawNidJsonResponse extends Partial<ExtractedNidFields> {
   address_readable?: unknown;
   addressReadable?: unknown;
   address_found_in_image?: unknown;
+  address_issue?: unknown;
+  addressIssue?: unknown;
+  front_issue?: unknown;
+  frontIssue?: unknown;
+  reason?: unknown;
 }
 
 const BANGLA_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
 const NID_EXTRACTION_PROMPT =
   'Read the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
-  'Return ONLY raw valid JSON with these exact 4 keys: "name", "nid", "address_readable", "address".\n' +
+  'Return ONLY raw valid JSON with these exact keys: "name", "nid", "address_readable", "address", "front_issue", "address_issue", "reason".\n' +
   'Rules:\n' +
   '1. "name": Cardholder full name in Bangla script (নাম) from the front side. Never return English name, father name, or mother name. If unreadable, return "".\n' +
   '2. "nid": National ID Card number in Bangla digits (০-৯) only, no spaces or labels. If unreadable, return "".\n' +
-  '3. "address_readable": Boolean (true or false). Set true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visibly present in the image AND the words are clear enough to read accurately word-for-word. Set false if only the front side is shown, or if the back side text is blurry, tiny, dark, glared, cropped, or uncertain.\n' +
-  '4. "address": If "address_readable" is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (without the leading word "ঠিকানা:"). If "address_readable" is false or you are not 100% sure of the actual words, you MUST return "" (empty string).\n' +
-  'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, translate, or generate any random/example Bangladesh address (do not make up গ্রাম, ডাকঘর, উপজেলা, or জেলা). Do NOT copy father/mother names, place of birth (জন্মস্থান), or government header text into "address". Return ONLY raw JSON.';
+  '3. "address_readable": Boolean (true or false). Set true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visibly present in the image AND clearly legible word-for-word. Set false if only the front side is shown, or if the back side text is blurry, tiny, dark, glared, cropped, or uncertain.\n' +
+  '4. "address": If "address_readable" is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (without the leading word "ঠিকানা:"). If "address_readable" is false or you are not 100% sure, return "".\n' +
+  '5. "front_issue": One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Use "none" if both name and nid are clearly read.\n' +
+  '6. "address_issue": One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Use "none" if address is clearly read.\n' +
+  '7. "reason": Short 1-sentence plain-English explanation ONLY if any field could not be read (e.g., "Only front side uploaded; back-side address is missing." or "Back-side address text is too blurry to read clearly."). Otherwise "".\n' +
+  'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh address. Return ONLY raw JSON.';
 
 const UNREADABLE_VALUE_RE =
   /^(n\/a|na|none|null|unknown|not visible|not available|not found|not clear|unclear|unreadable|illegible|blurry|front side|unable|cannot|missing|-+|—|নাই|নেই|পাওয়া যায়নি|পাওয়া যায়নি|দেখা যাচ্ছে না|বোঝা যাচ্ছে না|অস্পষ্ট|উল্লেখ নেই|নেই।|অজানা|তথ্য নেই|প্রযোজ্য নয়|প্রযোজ্য নয়|খালি|ফাঁকা|অনির্দিষ্ট)$/iu;
@@ -174,7 +203,29 @@ function isExplicitFalse(val: unknown): boolean {
   return val === false || String(val).trim().toLowerCase() === 'false';
 }
 
-function finalizeFields(parsed: RawNidJsonResponse): ExtractedNidFields {
+function normalizeIssueCode(raw: unknown, fallback: FieldIssueCode): FieldIssueCode {
+  const val = String(raw || '').trim().toLowerCase();
+  if (val === 'none' || val === 'ok') return 'ok';
+  if (val === 'front_only' || val === 'front-only' || val === 'missing_back') return 'front_only';
+  if (val === 'back_only' || val === 'back-only' || val === 'missing_front') return 'back_only';
+  if (val === 'blurry' || val === 'blur' || val === 'low_resolution' || val === 'low-resolution') return 'blurry';
+  if (val === 'glare_or_dark' || val === 'glare' || val === 'dark' || val === 'shadow' || val === 'lighting') {
+    return 'glare_or_dark';
+  }
+  if (val === 'cropped' || val === 'cut_off' || val === 'cutoff' || val === 'partial') return 'cropped';
+  if (val === 'not_nid' || val === 'invalid_card' || val === 'not_id') return 'not_nid';
+  if (val === 'unreadable' || val === 'unclear') return 'unreadable';
+  return fallback;
+}
+
+function sanitizeReason(raw: unknown): string {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 180) return '';
+  if (/^(none|n\/a|na|null|ok)$/i.test(s)) return '';
+  return s;
+}
+
+function finalizeOutcome(parsed: RawNidJsonResponse): ExtractionOutcome {
   const name = cleanBanglaName(parsed.name);
   const nid = normalizeNidNumber(cleanExtractedText(parsed.nid));
   const addressFlagFalse =
@@ -182,14 +233,64 @@ function finalizeFields(parsed: RawNidJsonResponse): ExtractedNidFields {
     isExplicitFalse(parsed.addressReadable) ||
     isExplicitFalse(parsed.address_found_in_image);
   const address = addressFlagFalse ? '' : cleanBanglaAddress(parsed.address, name);
-  return { name, nid, address };
+
+  const rawFrontIssue = normalizeIssueCode(parsed.front_issue ?? parsed.frontIssue, 'unreadable');
+  const rawAddressIssue = normalizeIssueCode(parsed.address_issue ?? parsed.addressIssue, 'unreadable');
+
+  const frontStatus: FieldIssueCode =
+    name && nid ? 'ok' : rawFrontIssue === 'ok' ? 'unreadable' : rawFrontIssue;
+  const addressStatus: FieldIssueCode = address
+    ? 'ok'
+    : rawAddressIssue === 'ok'
+      ? 'unreadable'
+      : rawAddressIssue;
+
+  return {
+    fields: { name, nid, address },
+    diagnostics: {
+      addressStatus,
+      frontStatus,
+      reason: sanitizeReason(parsed.reason)
+    }
+  };
 }
 
-function mergeFields(base: ExtractedNidFields, incoming: ExtractedNidFields): ExtractedNidFields {
+function pickStrongerIssue(a: FieldIssueCode, b: FieldIssueCode, hasValue: boolean): FieldIssueCode {
+  if (hasValue) return 'ok';
+  const priority: Record<FieldIssueCode, number> = {
+    ok: 0,
+    front_only: 1,
+    back_only: 1,
+    unreadable: 2,
+    cropped: 3,
+    glare_or_dark: 4,
+    blurry: 5,
+    not_nid: 6
+  };
+  return priority[b] >= priority[a] ? b : a;
+}
+
+function mergeOutcomes(base: ExtractionOutcome, incoming: ExtractionOutcome): ExtractionOutcome {
+  const fields: ExtractedNidFields = {
+    name: base.fields.name || incoming.fields.name,
+    nid: base.fields.nid || incoming.fields.nid,
+    address: base.fields.address || incoming.fields.address
+  };
   return {
-    name: base.name || incoming.name,
-    nid: base.nid || incoming.nid,
-    address: base.address || incoming.address
+    fields,
+    diagnostics: {
+      frontStatus: pickStrongerIssue(
+        base.diagnostics.frontStatus,
+        incoming.diagnostics.frontStatus,
+        Boolean(fields.name && fields.nid)
+      ),
+      addressStatus: pickStrongerIssue(
+        base.diagnostics.addressStatus,
+        incoming.diagnostics.addressStatus,
+        Boolean(fields.address)
+      ),
+      reason: base.diagnostics.reason || incoming.diagnostics.reason
+    }
   };
 }
 
@@ -197,7 +298,7 @@ function hasAnyField(fields: ExtractedNidFields): boolean {
   return Boolean(fields.name || fields.nid || fields.address);
 }
 
-async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): Promise<ExtractedNidFields> {
+async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): Promise<ExtractionOutcome> {
   const imageParts = images.map((img) => ({
     type: 'image_url',
     image_url: {
@@ -210,7 +311,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
       {
         role: 'system',
         content:
-          'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Return ONLY raw valid JSON. Extract ONLY text clearly legible in the image(s). NEVER invent, guess, or recall any sample address. If any field—especially address—is missing, front-side only, blurry, or unreadable, return "" for that field and set address_readable to false.'
+          'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Return ONLY raw valid JSON. Extract ONLY text clearly legible in the image(s). NEVER invent, guess, or recall any sample address. If any field—especially address—is missing, front-side only, blurry, or unreadable, return "" for that field, set address_readable to false, and provide the exact issue code and short reason.'
       },
       {
         role: 'user',
@@ -228,13 +329,17 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
   ];
 
   let lastError: unknown = null;
+  let lastDiagnosticOutcome: ExtractionOutcome | null = null;
 
   for (const model of visionModels) {
     try {
       const rawRes = await ai.run(model, messagesPayload);
-      const result = finalizeFields(parseJsonFromAiResponse(rawRes));
-      if (hasAnyField(result)) {
-        return result;
+      const outcome = finalizeOutcome(parseJsonFromAiResponse(rawRes));
+      if (hasAnyField(outcome.fields)) {
+        return outcome;
+      }
+      if (outcome.diagnostics.reason || outcome.diagnostics.frontStatus !== 'unreadable') {
+        lastDiagnosticOutcome = outcome;
       }
     } catch (err) {
       lastError = err;
@@ -244,9 +349,12 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
         try {
           await ai.run(model, { prompt: 'agree' });
           const retryRes = await ai.run(model, messagesPayload);
-          const result = finalizeFields(parseJsonFromAiResponse(retryRes));
-          if (hasAnyField(result)) {
-            return result;
+          const outcome = finalizeOutcome(parseJsonFromAiResponse(retryRes));
+          if (hasAnyField(outcome.fields)) {
+            return outcome;
+          }
+          if (outcome.diagnostics.reason || outcome.diagnostics.frontStatus !== 'unreadable') {
+            lastDiagnosticOutcome = outcome;
           }
         } catch (agreeErr) {
           lastError = agreeErr;
@@ -255,7 +363,10 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
 
       if (model === '@cf/meta/llama-3.2-11b-vision-instruct') {
         try {
-          let combined: ExtractedNidFields = { name: '', nid: '', address: '' };
+          let combined: ExtractionOutcome = {
+            fields: { name: '', nid: '', address: '' },
+            diagnostics: { addressStatus: 'unreadable', frontStatus: 'unreadable', reason: '' }
+          };
           for (const img of images) {
             const rawSingle = await ai.run(model, {
               prompt: NID_EXTRACTION_PROMPT,
@@ -263,10 +374,13 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
               max_tokens: 512,
               temperature: 0
             });
-            combined = mergeFields(combined, finalizeFields(parseJsonFromAiResponse(rawSingle)));
+            combined = mergeOutcomes(combined, finalizeOutcome(parseJsonFromAiResponse(rawSingle)));
           }
-          if (hasAnyField(combined)) {
+          if (hasAnyField(combined.fields)) {
             return combined;
+          }
+          if (combined.diagnostics.reason || combined.diagnostics.frontStatus !== 'unreadable') {
+            lastDiagnosticOutcome = combined;
           }
         } catch (singleErr) {
           lastError = singleErr;
@@ -275,14 +389,21 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
     }
   }
 
+  if (lastDiagnosticOutcome) {
+    return lastDiagnosticOutcome;
+  }
+
   if (lastError) {
     throw lastError;
   }
 
-  return { name: '', nid: '', address: '' };
+  return {
+    fields: { name: '', nid: '', address: '' },
+    diagnostics: { addressStatus: 'unreadable', frontStatus: 'unreadable', reason: '' }
+  };
 }
 
-async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Promise<ExtractedNidFields> {
+async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Promise<ExtractionOutcome> {
   const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
   let lastError: unknown = null;
 
@@ -321,14 +442,17 @@ async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Prom
         candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
       };
       const text = body.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-      return finalizeFields(parseJsonFromAiResponse(text));
+      return finalizeOutcome(parseJsonFromAiResponse(text));
     } catch (err) {
       lastError = err;
     }
   }
 
   if (lastError) throw lastError;
-  return { name: '', nid: '', address: '' };
+  return {
+    fields: { name: '', nid: '', address: '' },
+    diagnostics: { addressStatus: 'unreadable', frontStatus: 'unreadable', reason: '' }
+  };
 }
 
 export default {
@@ -379,12 +503,22 @@ export default {
 
         if (env.AI) {
           try {
-            const data = await runWorkersAiVision(env.AI, images);
-            return Response.json({ ok: true, provider: 'cloudflare-workers-ai', data });
+            const outcome = await runWorkersAiVision(env.AI, images);
+            return Response.json({
+              ok: true,
+              provider: 'cloudflare-workers-ai',
+              data: outcome.fields,
+              diagnostics: outcome.diagnostics
+            });
           } catch (workersAiErr) {
             if (geminiKey) {
-              const data = await runGeminiRestFallback(geminiKey, images);
-              return Response.json({ ok: true, provider: 'gemini', data });
+              const outcome = await runGeminiRestFallback(geminiKey, images);
+              return Response.json({
+                ok: true,
+                provider: 'gemini',
+                data: outcome.fields,
+                diagnostics: outcome.diagnostics
+              });
             }
             const errMsg = String((workersAiErr as { message?: string })?.message || 'Workers AI scan failed.');
             return Response.json(
@@ -395,8 +529,13 @@ export default {
         }
 
         if (geminiKey) {
-          const data = await runGeminiRestFallback(geminiKey, images);
-          return Response.json({ ok: true, provider: 'gemini', data });
+          const outcome = await runGeminiRestFallback(geminiKey, images);
+          return Response.json({
+            ok: true,
+            provider: 'gemini',
+            data: outcome.fields,
+            diagnostics: outcome.diagnostics
+          });
         }
 
         return Response.json(

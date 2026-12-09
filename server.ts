@@ -186,8 +186,40 @@ function cleanBanglaAddress(value: unknown, extractedName = ''): string {
   return cleaned;
 }
 
+type FieldIssueCode =
+  | 'ok'
+  | 'front_only'
+  | 'back_only'
+  | 'blurry'
+  | 'glare_or_dark'
+  | 'cropped'
+  | 'not_nid'
+  | 'unreadable';
+
 function isExplicitFalse(val: unknown): boolean {
   return val === false || String(val).trim().toLowerCase() === 'false';
+}
+
+function normalizeIssueCode(raw: unknown, fallback: FieldIssueCode): FieldIssueCode {
+  const val = String(raw || '').trim().toLowerCase();
+  if (val === 'none' || val === 'ok') return 'ok';
+  if (val === 'front_only' || val === 'front-only' || val === 'missing_back') return 'front_only';
+  if (val === 'back_only' || val === 'back-only' || val === 'missing_front') return 'back_only';
+  if (val === 'blurry' || val === 'blur' || val === 'low_resolution' || val === 'low-resolution') return 'blurry';
+  if (val === 'glare_or_dark' || val === 'glare' || val === 'dark' || val === 'shadow' || val === 'lighting') {
+    return 'glare_or_dark';
+  }
+  if (val === 'cropped' || val === 'cut_off' || val === 'cutoff' || val === 'partial') return 'cropped';
+  if (val === 'not_nid' || val === 'invalid_card' || val === 'not_id') return 'not_nid';
+  if (val === 'unreadable' || val === 'unclear') return 'unreadable';
+  return fallback;
+}
+
+function sanitizeReason(raw: unknown): string {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 180) return '';
+  if (/^(none|n\/a|na|null|ok)$/i.test(s)) return '';
+  return s;
 }
 
 async function runNidExtraction(
@@ -206,12 +238,15 @@ async function runNidExtraction(
             {
               text:
                 'Read the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
-                'Extract ONLY these fields in Bangla:\n' +
+                'Extract ONLY these fields in Bangla and report any readability issue:\n' +
                 '1. name: Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
                 '2. nid: National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
                 '3. addressReadable: true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visible in the image AND clearly legible word-for-word; false if only the front side is shown, or if the back side is blurry, dark, glared, cut off, or uncertain.\n' +
                 '4. address: If addressReadable is true, copy the exact printed permanent address in Bangla (ঠিকানা) from the back of the card without the leading word "ঠিকানা:". If addressReadable is false or uncertain, return "".\n' +
-                'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh address. Never write explanations like "not visible" or "পাওয়া যায়নি".'
+                '5. frontIssue: One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable".\n' +
+                '6. addressIssue: One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable".\n' +
+                '7. reason: Short 1-sentence plain-English reason ONLY if any field could not be read (e.g. "Back-side address text is too blurry to read clearly." or "Only front side uploaded; back-side address is missing."). Return "" if all fields are clear.\n' +
+                'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh address.'
             }
           ]
         },
@@ -219,7 +254,7 @@ async function runNidExtraction(
           temperature: 0,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction:
-            'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema. Only copy characters clearly legible in the image(s). NEVER invent or guess an address. If the address is not visibly clear, set addressReadable=false and address="".',
+            'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema. Only copy characters clearly legible in the image(s). NEVER invent or guess an address. If the address is not visibly clear, set addressReadable=false, address="", and explain why in addressIssue and reason.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -241,9 +276,24 @@ async function runNidExtraction(
                 type: Type.STRING,
                 description:
                   'Exact full address in Bangla without prefix ঠিকানা:, or empty string "" if addressReadable is false or not clearly legible.'
+              },
+              frontIssue: {
+                type: Type.STRING,
+                description:
+                  'One of: none, back_only, blurry, glare_or_dark, cropped, not_nid, unreadable.'
+              },
+              addressIssue: {
+                type: Type.STRING,
+                description:
+                  'One of: none, front_only, blurry, glare_or_dark, cropped, not_nid, unreadable.'
+              },
+              reason: {
+                type: Type.STRING,
+                description:
+                  'Short 1-sentence plain-English reason if any field could not be extracted, or "" if all fields succeeded.'
               }
             },
-            required: ['name', 'nid', 'addressReadable', 'address']
+            required: ['name', 'nid', 'addressReadable', 'address', 'frontIssue', 'addressIssue', 'reason']
           }
         }
       });
@@ -306,6 +356,11 @@ async function startServer() {
         address?: string;
         addressReadable?: unknown;
         address_readable?: unknown;
+        frontIssue?: unknown;
+        front_issue?: unknown;
+        addressIssue?: unknown;
+        address_issue?: unknown;
+        reason?: unknown;
       } = {};
 
       if (cfEnv && cfEnv.AI && typeof cfEnv.AI.run === 'function') {
@@ -315,12 +370,12 @@ async function startServer() {
             {
               role: 'system',
               content:
-                'You are a strict literal NID card OCR extractor for Bangladesh. Return JSON with name, nid, address_readable, and address in Bangla. If address is not clearly legible, set address_readable=false and address="". Never invent an address.'
+                'You are a strict literal NID card OCR extractor for Bangladesh. Return JSON with name, nid, address_readable, address, front_issue, address_issue, and reason. If address is not clearly legible, set address_readable=false, address="", and specify address_issue and reason. Never invent an address.'
             },
             {
               role: 'user',
               content:
-                'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), address_readable (boolean), and address (ঠিকানা) from this NID card in Bangla. Return valid JSON only.'
+                'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), address_readable (boolean), address (ঠিকানা), front_issue, address_issue, and reason from this NID card. Return valid JSON only.'
             }
           ],
           image: imageBase64,
@@ -355,12 +410,31 @@ async function startServer() {
         isExplicitFalse(parsedData.addressReadable) || isExplicitFalse(parsedData.address_readable);
       const cleanedAddress = addressUnreadable ? '' : cleanBanglaAddress(parsedData.address, cleanedName);
 
+      const rawFrontIssue = normalizeIssueCode(parsedData.frontIssue ?? parsedData.front_issue, 'unreadable');
+      const rawAddressIssue = normalizeIssueCode(
+        parsedData.addressIssue ?? parsedData.address_issue,
+        'unreadable'
+      );
+
+      const frontStatus: FieldIssueCode =
+        cleanedName && cleanedNid ? 'ok' : rawFrontIssue === 'ok' ? 'unreadable' : rawFrontIssue;
+      const addressStatus: FieldIssueCode = cleanedAddress
+        ? 'ok'
+        : rawAddressIssue === 'ok'
+          ? 'unreadable'
+          : rawAddressIssue;
+
       return res.json({
         ok: true,
         data: {
           name: cleanedName,
           nid: cleanedNid,
           address: cleanedAddress
+        },
+        diagnostics: {
+          addressStatus,
+          frontStatus,
+          reason: sanitizeReason(parsedData.reason)
         }
       });
     } catch (err: unknown) {

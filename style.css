@@ -1256,6 +1256,12 @@ body[data-stage="tools"] .portal-grid {
   color: #166534;
 }
 
+.idcard-nid-status.is-warning {
+  border-color: #fcd34d;
+  background-color: #fffbeb;
+  color: #92400e;
+}
+
 .idcard-nid-status.is-error {
   border-color: #fca5a5;
   background-color: #fef2f2;

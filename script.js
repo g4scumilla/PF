@@ -1059,7 +1059,7 @@ async function handleShareIdCardPdf(p1Fields, p2Fields) {
 function setIdCardNidStatus(slot, type, message) {
   const statusEl = document.getElementById('idcard-nid-status-' + slot);
   if (!statusEl) return;
-  statusEl.classList.remove('is-loading', 'is-success', 'is-error');
+  statusEl.classList.remove('is-loading', 'is-success', 'is-warning', 'is-error');
   if (!message) {
     statusEl.textContent = '';
     hideElement(statusEl);
@@ -1067,6 +1067,7 @@ function setIdCardNidStatus(slot, type, message) {
   }
   if (type === 'loading') statusEl.classList.add('is-loading');
   else if (type === 'success') statusEl.classList.add('is-success');
+  else if (type === 'warning') statusEl.classList.add('is-warning');
   else if (type === 'error') statusEl.classList.add('is-error');
   statusEl.textContent = message;
   showElement(statusEl);
@@ -1173,6 +1174,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
     }
 
     let resultData = null;
+    let scanDiagnostics = null;
 
     try {
       const resp = await fetch('./api/nid-scan', {
@@ -1198,6 +1200,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
       }
 
       resultData = json.data;
+      scanDiagnostics = json.diagnostics || null;
     } catch (fetchErr) {
       if (isPureStaticHost && fetchErr && fetchErr.name === 'TypeError') {
         throw new Error(
@@ -1251,16 +1254,20 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
     const filledLabels = [];
     let cleanNameVal = '';
+    let nameFilled = false;
+    let nidFilled = false;
     if (isValidBanglaName(resultData.name) && fields.name && fields.name.input) {
       cleanNameVal = String(resultData.name).trim();
       fields.name.input.value = cleanNameVal;
       filledLabels.push('Name');
+      nameFilled = true;
     }
     if (resultData.nid && fields.nid && fields.nid.input) {
       const nidDigits = toBanglaDigits(resultData.nid).replace(/[^০-৯]/g, '');
       if (nidDigits.length >= 10) {
         fields.nid.input.value = nidDigits;
         filledLabels.push('NID');
+        nidFilled = true;
       }
     }
     let addressFilled = false;
@@ -1278,22 +1285,87 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
     syncIdCardSlotToSheet(slot, fields);
 
+    const addressIssue = (scanDiagnostics && scanDiagnostics.addressStatus) || 'unreadable';
+    const frontIssue = (scanDiagnostics && scanDiagnostics.frontStatus) || 'unreadable';
+    const aiReason =
+      scanDiagnostics && typeof scanDiagnostics.reason === 'string'
+        ? scanDiagnostics.reason.trim()
+        : '';
+
+    const describeIssue = (issueCode, targetLabel, imageCount) => {
+      if (issueCode === 'not_nid') {
+        return 'the image does not appear to be a clear Bangladesh NID card';
+      }
+      if (issueCode === 'front_only') {
+        return imageCount === 1
+          ? 'only the front side was scanned (upload the back side too)'
+          : 'no readable back-side photo was found';
+      }
+      if (issueCode === 'back_only') {
+        return 'only the back side was scanned (upload the front side too)';
+      }
+      if (issueCode === 'blurry') {
+        return 'the photo of ' + targetLabel + ' is too blurry or low-resolution';
+      }
+      if (issueCode === 'glare_or_dark') {
+        return 'glare, shadow, or poor lighting obscured ' + targetLabel;
+      }
+      if (issueCode === 'cropped') {
+        return targetLabel + ' is cut off or partially hidden';
+      }
+      if (targetLabel === 'Address' && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
+        return 'the back-side address was not clearly visible in this single photo';
+      }
+      return targetLabel + ' text was not clear enough to read accurately';
+    };
+
     if (filledLabels.length === 0) {
-      setIdCardNidStatus(
-        slot,
-        'error',
-        'Could not auto-extract fields clearly. Please fill them manually below.'
-      );
+      const overallIssue = frontIssue !== 'unreadable' ? frontIssue : addressIssue;
+      let failMsg = '';
+      if (aiReason && aiReason.length <= 160 && !UNREADABLE_TEXT_RE.test(aiReason)) {
+        failMsg = 'Scan failed: ' + aiReason;
+      } else if (overallIssue === 'not_nid') {
+        failMsg = 'Scan failed: This image does not appear to be a valid Bangladesh NID card.';
+      } else if (overallIssue === 'blurry') {
+        failMsg = 'Scan failed: The photo is too blurry or low-resolution. Try a sharper photo.';
+      } else if (overallIssue === 'glare_or_dark') {
+        failMsg = 'Scan failed: Heavy glare, shadow, or poor lighting blocked the card text.';
+      } else if (overallIssue === 'cropped') {
+        failMsg = 'Scan failed: Parts of the NID card are cut off or covered.';
+      } else {
+        failMsg =
+          'Scan failed: The NID card text could not be read clearly. Please try a brighter, sharper photo or fill manually.';
+      }
+      setIdCardNidStatus(slot, 'error', failMsg);
       return;
     }
 
-    const addressNote = addressFilled
-      ? ''
-      : ' Address left empty (not clearly readable — enter manually).';
+    const missingFrontLabels = [];
+    if (!nameFilled) missingFrontLabels.push('Name');
+    if (!nidFilled) missingFrontLabels.push('NID');
+
+    if (missingFrontLabels.length === 0 && addressFilled) {
+      setIdCardNidStatus(slot, 'success', 'Scan complete: Name, NID, and Address loaded.');
+      return;
+    }
+
+    const skipNotes = [];
+    if (missingFrontLabels.length > 0) {
+      const frontTarget = missingFrontLabels.join(' & ');
+      skipNotes.push(
+        frontTarget + ' skipped (' + describeIssue(frontIssue, frontTarget, files.length) + ')'
+      );
+    }
+    if (!addressFilled) {
+      skipNotes.push(
+        'Address skipped (' + describeIssue(addressIssue, 'Address', files.length) + ')'
+      );
+    }
+
     setIdCardNidStatus(
       slot,
-      'success',
-      'Scan complete: ' + filledLabels.join(', ') + ' loaded.' + addressNote
+      'warning',
+      'Loaded ' + filledLabels.join(' & ') + '. ' + skipNotes.join('; ') + '.'
     );
   } catch (err) {
     setIdCardNidStatus(
