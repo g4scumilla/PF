@@ -166,7 +166,7 @@ html.dark body {
 }
 
 .brand-header-title {
-  font-size: clamp(0.84rem, 2.5vw, 0.98rem);
+  font-size: clamp(0.82rem, 2.5vw, 0.98rem);
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.02em;
@@ -177,13 +177,13 @@ html.dark body {
 }
 
 .brand-header-sub {
-  font-size: 0.68rem;
+  font-size: clamp(0.55rem, 2.15vw, 0.72rem);
   font-weight: 600;
   color: #d1fae5;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .brand-fallback {
@@ -2971,6 +2971,33 @@ html.dark .mobile-bottom-nav {
 
   .topbar-inner {
     min-height: 48px;
+    gap: 7px;
+  }
+
+  .brand-lockup {
+    gap: 7px;
+  }
+
+  .brand-logo-tile {
+    width: 33px;
+    height: 33px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .btn-topbar-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .btn-topbar {
+    min-height: 32px;
+    padding: 5px 9px;
+    font-size: 0.75rem;
+    border-radius: 10px;
   }
 
   .notice-strip {
@@ -3297,6 +3324,375 @@ html.dark .btn-scan-up:hover {
 
 html.dark .idcard-a4-scroll {
   background-color: #1e293b;
+}
+
+/* Single-Screen Homepage Fit (no scrolling required on Search homepage) */
+@media (max-width: 899px) {
+  body[data-stage="search"] {
+    min-height: 100dvh;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body[data-stage="search"] .topbar-inner {
+    min-height: 46px;
+  }
+
+  body[data-stage="search"] .notice-strip {
+    padding-top: 5px;
+  }
+
+  body[data-stage="search"] .notice-card {
+    padding: 3px 6px;
+    border-radius: 10px;
+  }
+
+  body[data-stage="search"] .main-shell {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  body[data-stage="search"] .hero-banner {
+    padding: 7px 11px;
+    margin-bottom: 6px;
+  }
+
+  body[data-stage="search"] .hero-subtitle {
+    display: none;
+  }
+
+  body[data-stage="search"] .portal-grid,
+  body[data-stage="search"] .portal-primary {
+    gap: 6px;
+  }
+
+  body[data-stage="search"] #lookup-section {
+    padding: 10px 12px;
+  }
+
+  body[data-stage="search"] .lookup-hero-emblem-row {
+    padding-top: 2px;
+    margin-bottom: 8px;
+  }
+
+  body[data-stage="search"] .lookup-halo-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    margin-bottom: 7px;
+    box-shadow: 0 0 0 4px var(--accent-emerald-soft), 0 0 0 8px rgba(16, 185, 129, 0.11);
+  }
+
+  body[data-stage="search"] .lookup-halo-badge svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  body[data-stage="search"] .lookup-verified-tag {
+    padding: 2px 8px;
+    font-size: 0.64rem;
+    margin-bottom: 4px;
+  }
+
+  body[data-stage="search"] .lookup-center-title {
+    font-size: 1.02rem;
+    margin-bottom: 2px;
+  }
+
+  body[data-stage="search"] .lookup-center-desc {
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
+
+  body[data-stage="search"] .field-label {
+    font-size: 0.75rem;
+    margin-bottom: 3px;
+  }
+
+  body[data-stage="search"] .text-input,
+  body[data-stage="search"] .btn {
+    min-height: 41px;
+  }
+
+  body[data-stage="search"] .field-hint {
+    margin-top: 5px;
+    font-size: 0.68rem;
+  }
+
+  body[data-stage="search"] .lookup-card-footer-meta {
+    margin-top: 8px;
+    padding-top: 6px;
+    font-size: 0.69rem;
+  }
+
+  body[data-stage="search"] .aside-card {
+    padding: 9px 11px;
+  }
+
+  body[data-stage="search"] .aside-header-row {
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+  }
+
+  body[data-stage="search"] .aside-header-row .section-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+  }
+
+  body[data-stage="search"] .aside-header-row .section-icon svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  body[data-stage="search"] .aside-header-row > div:last-child {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  body[data-stage="search"] .aside-title {
+    font-size: 0.82rem;
+  }
+
+  body[data-stage="search"] .aside-subtitle {
+    font-size: 0.68rem;
+  }
+
+  body[data-stage="search"] .step-list {
+    gap: 5px;
+  }
+
+  body[data-stage="search"] .step-item {
+    padding: 6px;
+    gap: 3px;
+  }
+
+  body[data-stage="search"] .step-num {
+    width: 20px;
+    height: 20px;
+    font-size: 0.64rem;
+  }
+
+  body[data-stage="search"] .step-heading {
+    font-size: 0.72rem;
+  }
+
+  body[data-stage="search"] .step-copy {
+    font-size: 0.65rem;
+    line-height: 1.2;
+  }
+
+  body[data-stage="search"] .aside-note-card {
+    margin-top: 6px;
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  body[data-stage="search"] .aside-note-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  body[data-stage="search"] .aside-note-title {
+    font-size: 0.7rem;
+  }
+
+  body[data-stage="search"] .aside-note-copy {
+    font-size: 0.66rem;
+    line-height: 1.2;
+  }
+
+  body[data-stage="search"] .site-footer {
+    padding: 0 0 4px;
+  }
+
+  body[data-stage="search"] .footer-card {
+    padding: 4px 8px;
+    gap: 3px 6px;
+    font-size: 0.66rem;
+  }
+
+  body[data-stage="search"] .mobile-bottom-nav {
+    padding: 3px 8px calc(3px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body[data-stage="search"] .bottom-nav-item {
+    min-height: 41px;
+    font-size: 0.64rem;
+  }
+}
+
+/* Extra-short mobile viewports (e.g. 580px-680px iFrame or compact Android phones) */
+@media (max-width: 899px) and (max-height: 690px) {
+  body[data-stage="search"] {
+    padding-bottom: calc(46px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body[data-stage="search"] .topbar-inner {
+    min-height: 42px;
+  }
+
+  body[data-stage="search"] .main-shell {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  body[data-stage="search"] .hero-banner {
+    padding: 5px 10px;
+    margin-bottom: 4px;
+  }
+
+  body[data-stage="search"] .hero-heading {
+    font-size: 0.9rem;
+    margin-bottom: 0;
+  }
+
+  body[data-stage="search"] .portal-grid,
+  body[data-stage="search"] .portal-primary {
+    gap: 5px;
+  }
+
+  body[data-stage="search"] #lookup-section {
+    padding: 8px 10px;
+  }
+
+  body[data-stage="search"] .lookup-halo-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    margin-bottom: 5px;
+    box-shadow: 0 0 0 3px var(--accent-emerald-soft), 0 0 0 6px rgba(16, 185, 129, 0.1);
+  }
+
+  body[data-stage="search"] .lookup-halo-badge svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  body[data-stage="search"] .lookup-hero-emblem-row {
+    padding-top: 0;
+    margin-bottom: 5px;
+  }
+
+  body[data-stage="search"] .lookup-verified-tag {
+    padding: 1px 7px;
+    font-size: 0.6rem;
+    margin-bottom: 3px;
+  }
+
+  body[data-stage="search"] .lookup-center-title {
+    font-size: 0.95rem;
+    margin-bottom: 0;
+  }
+
+  body[data-stage="search"] .lookup-center-desc {
+    display: none;
+  }
+
+  body[data-stage="search"] .text-input,
+  body[data-stage="search"] .btn {
+    min-height: 38px;
+  }
+
+  body[data-stage="search"] .field-hint {
+    margin-top: 4px;
+    font-size: 0.65rem;
+  }
+
+  body[data-stage="search"] .lookup-card-footer-meta {
+    margin-top: 5px;
+    padding-top: 4px;
+    font-size: 0.66rem;
+  }
+
+  body[data-stage="search"] .aside-card {
+    padding: 7px 9px;
+  }
+
+  body[data-stage="search"] .aside-header-row {
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+  }
+
+  body[data-stage="search"] .step-item {
+    padding: 5px;
+    gap: 2px;
+  }
+
+  body[data-stage="search"] .step-num {
+    width: 18px;
+    height: 18px;
+    font-size: 0.6rem;
+  }
+
+  body[data-stage="search"] .step-heading {
+    font-size: 0.69rem;
+  }
+
+  body[data-stage="search"] .step-copy {
+    font-size: 0.62rem;
+    line-height: 1.15;
+  }
+
+  body[data-stage="search"] .aside-note-card {
+    margin-top: 4px;
+    padding: 4px 7px;
+  }
+
+  body[data-stage="search"] .aside-note-card > div:last-child {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  body[data-stage="search"] .site-footer {
+    padding: 0 0 3px;
+  }
+
+  body[data-stage="search"] .footer-card {
+    padding: 4px 7px;
+    gap: 2px 6px;
+    font-size: 0.63rem;
+  }
+
+  body[data-stage="search"] .mobile-bottom-nav .bottom-nav-item {
+    min-height: 36px;
+    font-size: 0.62rem;
+  }
+
+  body[data-stage="search"] .mobile-bottom-nav .bottom-nav-item svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Desktop single-screen vertical balance */
+@media (min-width: 900px) and (max-height: 760px) {
+  body[data-stage="search"] .main-shell {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  body[data-stage="search"] .hero-banner {
+    padding: 11px 16px;
+    margin-bottom: 10px;
+  }
+
+  body[data-stage="search"] .lookup-halo-badge {
+    width: 50px;
+    height: 50px;
+    margin-bottom: 9px;
+  }
+
+  body[data-stage="search"] .lookup-hero-emblem-row {
+    margin-bottom: 10px;
+  }
+
+  body[data-stage="search"] .site-footer {
+    padding-bottom: 8px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
