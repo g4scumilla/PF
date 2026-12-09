@@ -105,10 +105,21 @@ const els = {
   resSl: document.getElementById('res-sl'),
   resClock: document.getElementById('res-clock'),
   resName: document.getElementById('res-name'),
-  anotherBtn: document.getElementById('another-btn')
+  anotherBtn: document.getElementById('another-btn'),
+  themeToggleBtn: document.getElementById('theme-toggle-btn'),
+  themeIconMoon: document.getElementById('theme-icon-moon'),
+  themeIconSun: document.getElementById('theme-icon-sun'),
+  mobileBottomNav: document.getElementById('mobile-bottom-nav'),
+  openPortalInfoBtn: document.getElementById('open-portal-info-btn'),
+  portalInfoModal: document.getElementById('portal-info-modal'),
+  closePortalInfoTop: document.getElementById('close-portal-info-top'),
+  closePortalInfoBtn: document.getElementById('close-portal-info-btn')
 };
 
+const STORAGE_THEME_KEY = 'pf_portal_theme';
+
 function init() {
+  initThemeToggle();
   const brandLogoImg = document.getElementById('brand-logo-img');
   const brandLogoFallback = document.getElementById('brand-logo-fallback');
   if (brandLogoImg && brandLogoFallback) {
@@ -137,6 +148,8 @@ function init() {
   els.anotherBtn.addEventListener('click', resetToSearch);
 
   initToolsMenu();
+  initMobileBottomNav();
+  initPortalInfoModal();
   initClockAutocomplete();
   initIdCardTool();
   state.sheetSyncPromise = loadSheetReferenceData();
@@ -1056,21 +1069,35 @@ async function handleShareIdCardPdf(p1Fields, p2Fields) {
   }
 }
 
-function setIdCardNidStatus(slot, type, message) {
+function setIdCardNidStatus(slot, type, message, errorMessage) {
   const statusEl = document.getElementById('idcard-nid-status-' + slot);
-  if (!statusEl) return;
-  statusEl.classList.remove('is-loading', 'is-success', 'is-warning', 'is-error');
-  if (!message) {
-    statusEl.textContent = '';
-    hideElement(statusEl);
-    return;
+  const errorEl = document.getElementById('idcard-nid-error-' + slot);
+
+  if (statusEl) {
+    statusEl.classList.remove('is-loading', 'is-success', 'is-warning', 'is-error');
+    if (type === 'error' || !message) {
+      statusEl.textContent = '';
+      hideElement(statusEl);
+    } else {
+      if (type === 'loading') statusEl.classList.add('is-loading');
+      else if (type === 'success') statusEl.classList.add('is-success');
+      else if (type === 'warning') statusEl.classList.add('is-warning');
+      statusEl.textContent = message;
+      showElement(statusEl);
+    }
   }
-  if (type === 'loading') statusEl.classList.add('is-loading');
-  else if (type === 'success') statusEl.classList.add('is-success');
-  else if (type === 'warning') statusEl.classList.add('is-warning');
-  else if (type === 'error') statusEl.classList.add('is-error');
-  statusEl.textContent = message;
-  showElement(statusEl);
+
+  if (errorEl) {
+    const resolvedError = type === 'error' ? message : errorMessage;
+    if (!resolvedError) {
+      errorEl.textContent = '';
+      hideElement(errorEl);
+    } else {
+      errorEl.classList.add('is-error');
+      errorEl.textContent = resolvedError;
+      showElement(errorEl);
+    }
+  }
 }
 
 function setIdCardNidBusy(slot, busy) {
@@ -1155,7 +1182,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
   setIdCardNidStatus(
     slot,
     'loading',
-    'Analyzing NID card (' + files.length + (files.length === 1 ? ' image' : ' images') + ')...'
+    'এনআইডি কার্ড স্ক্যান করা হচ্ছে (' + toBanglaDigits(files.length) + 'টি ছবি)...'
   );
 
   try {
@@ -1190,12 +1217,12 @@ async function handleNidScanFiles(slot, fileList, fields) {
       if (!resp.ok || !json || !json.ok) {
         if ((isPureStaticHost || isWorkersDomain) && (resp.status === 404 || resp.status === 405) && (!json || !json.error)) {
           throw new Error(
-            'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
+            'স্ট্যাটিক হোস্টিংয়ে AI এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
           );
         }
         throw new Error(
           (json && json.error) ||
-            'Failed to scan NID card (HTTP ' + resp.status + '). Please fill manually.'
+            'এনআইডি কার্ড স্ক্যান করা যায়নি (HTTP ' + toBanglaDigits(resp.status) + ')। অনুগ্রহ করে হাতে লিখুন।'
         );
       }
 
@@ -1204,14 +1231,14 @@ async function handleNidScanFiles(slot, fileList, fields) {
     } catch (fetchErr) {
       if (isPureStaticHost && fetchErr && fetchErr.name === 'TypeError') {
         throw new Error(
-          'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
+          'স্ট্যাটিক হোস্টিংয়ে AI এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
         );
       }
       throw fetchErr;
     }
 
     if (!resultData) {
-      throw new Error('Could not extract details from the NID image.');
+      throw new Error('এনআইডি ছবি থেকে কোনো তথ্য পাওয়া যায়নি।');
     }
 
     const UNREADABLE_TEXT_RE =
@@ -1259,14 +1286,14 @@ async function handleNidScanFiles(slot, fileList, fields) {
     if (isValidBanglaName(resultData.name) && fields.name && fields.name.input) {
       cleanNameVal = String(resultData.name).trim();
       fields.name.input.value = cleanNameVal;
-      filledLabels.push('Name');
+      filledLabels.push('নাম');
       nameFilled = true;
     }
     if (resultData.nid && fields.nid && fields.nid.input) {
       const nidDigits = toBanglaDigits(resultData.nid).replace(/[^০-৯]/g, '');
       if (nidDigits.length >= 10) {
         fields.nid.input.value = nidDigits;
-        filledLabels.push('NID');
+        filledLabels.push('এনআইডি নম্বর');
         nidFilled = true;
       }
     }
@@ -1275,7 +1302,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
       if (isValidBanglaAddress(resultData.address, cleanNameVal)) {
         fields.address.input.value = String(resultData.address).trim();
         fields.address.input.dataset.aiFilled = '1';
-        filledLabels.push('Address');
+        filledLabels.push('ঠিকানা');
         addressFilled = true;
       } else if (fields.address.input.dataset.aiFilled === '1') {
         fields.address.input.value = '';
@@ -1287,91 +1314,86 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
     const addressIssue = (scanDiagnostics && scanDiagnostics.addressStatus) || 'unreadable';
     const frontIssue = (scanDiagnostics && scanDiagnostics.frontStatus) || 'unreadable';
-    const aiReason =
-      scanDiagnostics && typeof scanDiagnostics.reason === 'string'
-        ? scanDiagnostics.reason.trim()
-        : '';
 
-    const describeIssue = (issueCode, targetLabel, imageCount) => {
+    const describeIssueBangla = (issueCode, targetLabel, imageCount) => {
       if (issueCode === 'not_nid') {
-        return 'the image does not appear to be a clear Bangladesh NID card';
+        return 'ছবিটি বাংলাদেশের সঠিক এনআইডি কার্ড বলে মনে হচ্ছে না';
       }
       if (issueCode === 'front_only') {
         return imageCount === 1
-          ? 'only the front side was scanned (upload the back side too)'
-          : 'no readable back-side photo was found';
+          ? 'শুধুমাত্র সামনের অংশের ছবি দেওয়া হয়েছে (ঠিকানার জন্য পেছনের ছবিও দিন)'
+          : 'পেছনের অংশের স্পষ্ট ছবি পাওয়া যায়নি';
       }
       if (issueCode === 'back_only') {
-        return 'only the back side was scanned (upload the front side too)';
+        return 'শুধুমাত্র পেছনের অংশের ছবি দেওয়া হয়েছে (নাম ও এনআইডির জন্য সামনের ছবিও দিন)';
       }
       if (issueCode === 'blurry') {
-        return 'the photo of ' + targetLabel + ' is too blurry or low-resolution';
+        return 'ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় ' + targetLabel + ' পড়া যায়নি';
       }
       if (issueCode === 'glare_or_dark') {
-        return 'glare, shadow, or poor lighting obscured ' + targetLabel;
+        return 'অতিরিক্ত আলো, গ্লেয়ার বা ছায়ার কারণে ' + targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
       }
       if (issueCode === 'cropped') {
-        return targetLabel + ' is cut off or partially hidden';
+        return targetLabel + ' ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে';
       }
-      if (targetLabel === 'Address' && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
-        return 'the back-side address was not clearly visible in this single photo';
+      if (targetLabel === 'ঠিকানা' && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
+        return 'এই একটি ছবিতে পেছনের ঠিকানা স্পষ্টভাবে দেখা যায়নি';
       }
-      return targetLabel + ' text was not clear enough to read accurately';
+      return targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
     };
 
     if (filledLabels.length === 0) {
       const overallIssue = frontIssue !== 'unreadable' ? frontIssue : addressIssue;
       let failMsg = '';
-      if (aiReason && aiReason.length <= 160 && !UNREADABLE_TEXT_RE.test(aiReason)) {
-        failMsg = 'Scan failed: ' + aiReason;
-      } else if (overallIssue === 'not_nid') {
-        failMsg = 'Scan failed: This image does not appear to be a valid Bangladesh NID card.';
+      if (overallIssue === 'not_nid') {
+        failMsg = 'স্ক্যান ব্যর্থ: ছবিটি বাংলাদেশের বৈধ এনআইডি কার্ড বলে মনে হচ্ছে না।';
       } else if (overallIssue === 'blurry') {
-        failMsg = 'Scan failed: The photo is too blurry or low-resolution. Try a sharper photo.';
+        failMsg = 'স্ক্যান ব্যর্থ: ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় পড়া যায়নি। অনুগ্রহ করে আরও স্পষ্ট ছবি দিন।';
       } else if (overallIssue === 'glare_or_dark') {
-        failMsg = 'Scan failed: Heavy glare, shadow, or poor lighting blocked the card text.';
+        failMsg = 'স্ক্যান ব্যর্থ: অতিরিক্ত আলো, গ্লেয়ার বা অন্ধকারের কারণে লেখা পড়া যায়নি।';
       } else if (overallIssue === 'cropped') {
-        failMsg = 'Scan failed: Parts of the NID card are cut off or covered.';
+        failMsg = 'স্ক্যান ব্যর্থ: এনআইডি কার্ডের অংশ ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে।';
       } else {
         failMsg =
-          'Scan failed: The NID card text could not be read clearly. Please try a brighter, sharper photo or fill manually.';
+          'স্ক্যান ব্যর্থ: এনআইডি কার্ডের লেখা স্পষ্টভাবে পড়া যায়নি। অনুগ্রহ করে স্পষ্ট ছবি দিন অথবা হাতে লিখুন।';
       }
       setIdCardNidStatus(slot, 'error', failMsg);
       return;
     }
 
     const missingFrontLabels = [];
-    if (!nameFilled) missingFrontLabels.push('Name');
-    if (!nidFilled) missingFrontLabels.push('NID');
+    if (!nameFilled) missingFrontLabels.push('নাম');
+    if (!nidFilled) missingFrontLabels.push('এনআইডি নম্বর');
 
     if (missingFrontLabels.length === 0 && addressFilled) {
-      setIdCardNidStatus(slot, 'success', 'Scan complete: Name, NID, and Address loaded.');
+      setIdCardNidStatus(slot, 'success', 'AI স্ক্যান সম্পন্ন: নাম, এনআইডি নম্বর এবং ঠিকানা সফলভাবে লোড হয়েছে।');
       return;
     }
 
     const skipNotes = [];
     if (missingFrontLabels.length > 0) {
-      const frontTarget = missingFrontLabels.join(' & ');
+      const frontTarget = missingFrontLabels.join(' ও ');
       skipNotes.push(
-        frontTarget + ' skipped (' + describeIssue(frontIssue, frontTarget, files.length) + ')'
+        frontTarget + ' স্ক্যান করা যায়নি: ' + describeIssueBangla(frontIssue, frontTarget, files.length)
       );
     }
     if (!addressFilled) {
       skipNotes.push(
-        'Address skipped (' + describeIssue(addressIssue, 'Address', files.length) + ')'
+        'ঠিকানা স্ক্যান করা যায়নি: ' + describeIssueBangla(addressIssue, 'ঠিকানা', files.length)
       );
     }
 
     setIdCardNidStatus(
       slot,
-      'warning',
-      'Loaded ' + filledLabels.join(' & ') + '. ' + skipNotes.join('; ') + '.'
+      'success',
+      'সফলভাবে লোড হয়েছে: ' + filledLabels.join(', ') + '।',
+      skipNotes.join('; ') + '।'
     );
   } catch (err) {
     setIdCardNidStatus(
       slot,
       'error',
-      (err && err.message) || 'NID scan failed. Please fill manually.'
+      (err && err.message) || 'এনআইডি স্ক্যান ব্যর্থ হয়েছে। অনুগ্রহ করে হাতে লিখুন।'
     );
   } finally {
     setIdCardNidBusy(slot, false);
@@ -1638,6 +1660,136 @@ function initIdCardTool() {
   }
 }
 
+function initThemeToggle() {
+  const applyTheme = (isDark) => {
+    document.documentElement.classList.toggle('dark', isDark);
+    if (els.themeIconMoon) els.themeIconMoon.classList.toggle('hidden', isDark);
+    if (els.themeIconSun) els.themeIconSun.classList.toggle('hidden', !isDark);
+    if (els.themeToggleBtn) {
+      els.themeToggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+  };
+
+  let savedTheme = '';
+  try {
+    savedTheme = localStorage.getItem(STORAGE_THEME_KEY) || '';
+  } catch (_) {
+    // Ignore storage access restrictions
+  }
+  applyTheme(savedTheme === 'dark');
+
+  if (els.themeToggleBtn) {
+    els.themeToggleBtn.addEventListener('click', () => {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      applyTheme(nextDark);
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, nextDark ? 'dark' : 'light');
+      } catch (_) {
+        // Ignore storage write errors
+      }
+    });
+  }
+}
+
+function initMobileBottomNav() {
+  if (!els.mobileBottomNav) return;
+  const items = els.mobileBottomNav.querySelectorAll('.bottom-nav-item');
+  items.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const targetHash = link.getAttribute('href') || '#portal';
+      if (targetHash.startsWith('#')) {
+        event.preventDefault();
+        navigateToHash(targetHash);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+  syncMobileBottomNav(window.location.hash || '');
+}
+
+function syncMobileBottomNav(hash) {
+  if (!els.mobileBottomNav) return;
+  const normalized = String(hash || '').toLowerCase();
+  let activeRoute = 'portal';
+  if (normalized === '#tools-id-card') activeRoute = 'idcard';
+  else if (normalized === '#tools-download') activeRoute = 'forms';
+  else if (normalized === '#tools') activeRoute = 'tools';
+
+  els.mobileBottomNav.querySelectorAll('.bottom-nav-item').forEach((item) => {
+    item.classList.toggle('is-active', item.dataset.route === activeRoute);
+  });
+}
+
+function initPortalInfoModal() {
+  const modal = els.portalInfoModal;
+  if (!modal) return;
+
+  const openModal = () => {
+    showElement(modal);
+    if (els.closePortalInfoBtn) els.closePortalInfoBtn.focus();
+  };
+
+  const closeModal = () => {
+    hideElement(modal);
+  };
+
+  if (els.openPortalInfoBtn) {
+    els.openPortalInfoBtn.addEventListener('click', openModal);
+  }
+  if (els.closePortalInfoTop) {
+    els.closePortalInfoTop.addEventListener('click', closeModal);
+  }
+  if (els.closePortalInfoBtn) {
+    els.closePortalInfoBtn.addEventListener('click', closeModal);
+  }
+
+  modal.addEventListener('click', (event) => {
+    if (event.target === modal) {
+      closeModal();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+
+  const tabBtns = modal.querySelectorAll('[data-info-tab]');
+  const panelPortal = document.getElementById('info-panel-portal');
+  const panelTools = document.getElementById('info-panel-tools');
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.infoTab;
+      tabBtns.forEach((item) => {
+        const active = item.dataset.infoTab === target;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (target === 'tools') {
+        hideElement(panelPortal);
+        showElement(panelTools);
+      } else {
+        showElement(panelPortal);
+        hideElement(panelTools);
+      }
+    });
+  });
+
+  modal.querySelectorAll('[data-info-nav]').forEach((navLink) => {
+    navLink.addEventListener('click', (event) => {
+      const targetHash = navLink.dataset.infoNav;
+      if (targetHash && targetHash.startsWith('#')) {
+        event.preventDefault();
+        closeModal();
+        navigateToHash(targetHash);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+}
+
 function navigateToHash(hash) {
   if (window.location.hash !== hash) {
     window.location.hash = hash;
@@ -1650,6 +1802,8 @@ function syncToolsRoute() {
   const hash = (window.location.hash || '').toLowerCase();
   const isToolsRoute =
     hash === '#tools' || hash === '#tools-download' || hash === '#tools-id-card';
+
+  syncMobileBottomNav(hash);
 
   if (isToolsRoute) {
     hideClockSuggestions();
