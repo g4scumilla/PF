@@ -116,13 +116,78 @@ function getGeminiClient(): GoogleGenAI {
 
 const NID_SCAN_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
 
+const UNREADABLE_VALUE_RE =
+  /^(n\/a|na|none|null|unknown|not visible|not available|not found|not clear|unclear|unreadable|illegible|blurry|front side|unable|cannot|missing|-+|—|নাই|নেই|পাওয়া যায়নি|পাওয়া যায়নি|দেখা যাচ্ছে না|বোঝা যাচ্ছে না|অস্পষ্ট|উল্লেখ নেই|নেই।|অজানা|তথ্য নেই|প্রযোজ্য নয়|প্রযোজ্য নয়|খালি|ফাঁকা|অনির্দিষ্ট)$/iu;
+
+const UNREADABLE_SUBSTRING_RE =
+  /(not\s*visible|not\s*available|not\s*found|not\s*clear|unable\s*to|cannot\s*(read|detect|see|understand)|unclear|unreadable|illegible|placeholder|example|sample|dummy|পাওয়া\s*যায়নি|পাওয়া\s*যায়নি|দেখা\s*যাচ্ছে\s*না|বোঝা\s*যাচ্ছে\s*না|পড়া\s*যাচ্ছে\s*না|পড়া\s*যাচ্ছে\s*না|উল্লেখ\s*নেই|সঠিক\s*তথ্য\s*নেই|তথ্য\s*পাওয়া\s*যায়নি|তথ্য\s*পাওয়া\s*যায়নি|অস্পষ্ট|উদাহরণ|নমুনা|অজানা|খালি\s*রাখা|\.\.\.|…|\*{3,}|x{3,}|\?{3,})/iu;
+
+const FRONT_OR_HEADER_LEAK_RE =
+  /(গণপ্রজাতন্ত্রী\s*বাংলাদেশ|জাতীয়\s*পরিচয়\s*পত্র|জাতীয়\s*পরিচয়\s*পত্র|নির্বাচন\s*কমিশন|date\s*of\s*birth|জন্ম\s*তারিখ|জন্মস্থান|প্রদানের\s*তারিখ|blood\s*group|রক্তের\s*গ্রুপ|signature|স্বাক্ষর|^(?:পিতা|মাতা|স্বামী|স্ত্রী)\s*[:ঃ-])/iu;
+
+const GENERIC_CITY_ONLY_RE =
+  /^(?:বাংলাদেশ|ঢাকা|কুমিল্লা|চট্টগ্রাম|সিলেট|রাজশাহী|খুলনা|বরিশাল|রংপুর|ময়মনসিংহ|ময়মনসিংহ)(?:\s*,\s*বাংলাদেশ)?$/u;
+
 function cleanExtractedText(value: unknown): string {
   const str = String(value || '').trim();
   if (!str) return '';
-  if (/^(n\/a|na|none|null|unknown|not visible|not available|-+|—|নাই|নেই|পাওয়া যায়নি)$/iu.test(str)) {
+  if (UNREADABLE_VALUE_RE.test(str) || UNREADABLE_SUBSTRING_RE.test(str)) {
     return '';
   }
   return str;
+}
+
+function cleanBanglaName(value: unknown): string {
+  const cleaned = cleanExtractedText(value)
+    .replace(/^নাম\s*[:ঃ-]?\s*/u, '')
+    .trim();
+  if (!cleaned || !/[\u0980-\u09FF]/.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
+function cleanBanglaAddress(value: unknown, extractedName = ''): string {
+  const cleaned = cleanExtractedText(value)
+    .replace(/^স্থায়ী\s*ঠিকানা\s*[:ঃ-]?\s*/u, '')
+    .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  if (
+    UNREADABLE_VALUE_RE.test(cleaned) ||
+    UNREADABLE_SUBSTRING_RE.test(cleaned) ||
+    FRONT_OR_HEADER_LEAK_RE.test(cleaned) ||
+    GENERIC_CITY_ONLY_RE.test(cleaned)
+  ) {
+    return '';
+  }
+  if (extractedName && cleaned === extractedName) {
+    return '';
+  }
+  const strippedLabels = cleaned
+    .replace(
+      /(?:বাসা|হোল্ডিং|গ্রাম|রাস্তা|মহল্লা|ডাকঘর|পোস্ট|পোঃ|উপজেলা|থানা|জেলা|ওয়ার্ড|ওয়ার্ড|পৌরসভা|নং|রোড|সড়ক|সড়ক|সেক্টর|ব্লক|বাংলাদেশ|[:ঃ,.\-\/\s])/gu,
+      ''
+    )
+    .trim();
+  const remainingBangla = strippedLabels.match(/[\u0980-\u09FF]/g) || [];
+  if (remainingBangla.length < 4) {
+    return '';
+  }
+  const banglaLetters = cleaned.match(/[\u0980-\u09FF]/g) || [];
+  if (banglaLetters.length < 8) {
+    return '';
+  }
+  const tokens = cleaned.split(/[\s,]+/).filter(Boolean);
+  if (tokens.length < 2) {
+    return '';
+  }
+  return cleaned;
+}
+
+function isExplicitFalse(val: unknown): boolean {
+  return val === false || String(val).trim().toLowerCase() === 'false';
 }
 
 async function runNidExtraction(
@@ -140,19 +205,21 @@ async function runNidExtraction(
             ...imageParts,
             {
               text:
-                'Read the provided Bangladesh National ID (NID) card image(s) carefully. ' +
-                'Extract ONLY these 3 fields in Bangla:\n' +
+                'Read the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
+                'Extract ONLY these fields in Bangla:\n' +
                 '1. name: Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
                 '2. nid: National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
-                '3. address: Permanent address in Bangla (ঠিকানা) without the leading word "ঠিকানা:".\n' +
-                'If any field is not visible in the provided side(s) of the NID card, return "" (empty string, never "N/A"). Never guess.'
+                '3. addressReadable: true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visible in the image AND clearly legible word-for-word; false if only the front side is shown, or if the back side is blurry, dark, glared, cut off, or uncertain.\n' +
+                '4. address: If addressReadable is true, copy the exact printed permanent address in Bangla (ঠিকানা) from the back of the card without the leading word "ঠিকানা:". If addressReadable is false or uncertain, return "".\n' +
+                'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh address. Never write explanations like "not visible" or "পাওয়া যায়নি".'
             }
           ]
         },
         config: {
+          temperature: 0,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction:
-            'You are an accurate OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema with all values in Bangla. Leave unseen fields as empty strings "". Never output "N/A".',
+            'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema. Only copy characters clearly legible in the image(s). NEVER invent or guess an address. If the address is not visibly clear, set addressReadable=false and address="".',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -165,12 +232,18 @@ async function runNidExtraction(
                 type: Type.STRING,
                 description: 'NID number in Bangla digits (০-৯), or empty string "" if not visible.'
               },
+              addressReadable: {
+                type: Type.BOOLEAN,
+                description:
+                  'true ONLY if the permanent address (ঠিকানা) on the back side is visibly present and clearly legible word-for-word; otherwise false.'
+              },
               address: {
                 type: Type.STRING,
-                description: 'Full address in Bangla without prefix ঠিকানা:, or empty string "" if not visible.'
+                description:
+                  'Exact full address in Bangla without prefix ঠিকানা:, or empty string "" if addressReadable is false or not clearly legible.'
               }
             },
-            required: ['name', 'nid', 'address']
+            required: ['name', 'nid', 'addressReadable', 'address']
           }
         }
       });
@@ -227,16 +300,31 @@ async function startServer() {
 
       const rawReq = req as unknown as { raw?: { env?: { AI?: { run: (model: string, payload: unknown) => Promise<unknown> } } } };
       const cfEnv = rawReq.raw ? rawReq.raw.env : null;
-      let parsedData: { name?: string; nid?: string; address?: string } = {};
+      let parsedData: {
+        name?: string;
+        nid?: string;
+        address?: string;
+        addressReadable?: unknown;
+        address_readable?: unknown;
+      } = {};
 
       if (cfEnv && cfEnv.AI && typeof cfEnv.AI.run === 'function') {
         const imageBase64 = 'data:' + imageParts[0].inlineData.mimeType + ';base64,' + imageParts[0].inlineData.data;
         const aiRes = (await cfEnv.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {
           messages: [
-            { role: 'system', content: 'You are a precise NID card OCR extractor for Bangladesh. Return JSON with name, nid, address in Bangla.' },
-            { role: 'user', content: 'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), and address (ঠিকানা) from this NID card in Bangla. Return valid JSON only.' }
+            {
+              role: 'system',
+              content:
+                'You are a strict literal NID card OCR extractor for Bangladesh. Return JSON with name, nid, address_readable, and address in Bangla. If address is not clearly legible, set address_readable=false and address="". Never invent an address.'
+            },
+            {
+              role: 'user',
+              content:
+                'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), address_readable (boolean), and address (ঠিকানা) from this NID card in Bangla. Return valid JSON only.'
+            }
           ],
-          image: imageBase64
+          image: imageBase64,
+          temperature: 0
         })) as { response?: string };
         const textResp = String(aiRes?.response || '{}');
         try {
@@ -261,13 +349,11 @@ async function startServer() {
         }
       }
 
-      const cleanedName = cleanExtractedText(parsedData.name)
-        .replace(/^নাম\s*[:ঃ-]?\s*/u, '')
-        .trim();
+      const cleanedName = cleanBanglaName(parsedData.name);
       const cleanedNid = normalizeNidNumber(cleanExtractedText(parsedData.nid));
-      const cleanedAddress = cleanExtractedText(parsedData.address)
-        .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
-        .trim();
+      const addressUnreadable =
+        isExplicitFalse(parsedData.addressReadable) || isExplicitFalse(parsedData.address_readable);
+      const cleanedAddress = addressUnreadable ? '' : cleanBanglaAddress(parsedData.address, cleanedName);
 
       return res.json({
         ok: true,

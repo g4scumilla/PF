@@ -1211,18 +1211,69 @@ async function handleNidScanFiles(slot, fileList, fields) {
       throw new Error('Could not extract details from the NID image.');
     }
 
+    const UNREADABLE_TEXT_RE =
+      /(not\s*visible|not\s*available|not\s*found|not\s*clear|unable\s*to|cannot\s*(read|detect|see|understand)|unclear|unreadable|illegible|blurry|placeholder|example|sample|dummy|n\/a|পাওয়া\s*যায়নি|পাওয়া\s*যায়নি|দেখা\s*যাচ্ছে\s*না|বোঝা\s*যাচ্ছে\s*না|পড়া\s*যাচ্ছে\s*না|পড়া\s*যাচ্ছে\s*না|উল্লেখ\s*নেই|অস্পষ্ট|উদাহরণ|নমুনা|অজানা|তথ্য\s*নেই|প্রযোজ্য\s*নয়|প্রযোজ্য\s*নয়|\.\.\.|…|\*{3,}|x{3,}|\?{3,})/iu;
+
+    const FRONT_LEAK_RE =
+      /(গণপ্রজাতন্ত্রী\s*বাংলাদেশ|জাতীয়\s*পরিচয়\s*পত্র|জাতীয়\s*পরিচয়\s*পত্র|নির্বাচন\s*কমিশন|date\s*of\s*birth|জন্ম\s*তারিখ|জন্মস্থান|প্রদানের\s*তারিখ|blood\s*group|রক্তের\s*গ্রুপ|signature|স্বাক্ষর|^(?:পিতা|মাতা|স্বামী|স্ত্রী)\s*[:ঃ-])/iu;
+
+    const GENERIC_CITY_ONLY_RE =
+      /^(?:বাংলাদেশ|ঢাকা|কুমিল্লা|চট্টগ্রাম|সিলেট|রাজশাহী|খুলনা|বরিশাল|রংপুর|ময়মনসিংহ|ময়মনসিংহ)(?:\s*,\s*বাংলাদেশ)?$/u;
+
+    const isValidBanglaName = (txt) => {
+      const s = String(txt || '').trim();
+      if (!s || UNREADABLE_TEXT_RE.test(s)) return false;
+      const matches = s.match(/[\u0980-\u09FF]/g) || [];
+      return matches.length >= 2;
+    };
+
+    const isValidBanglaAddress = (txt, extractedName) => {
+      const s = String(txt || '')
+        .replace(/^স্থায়ী\s*ঠিকানা\s*[:ঃ-]?\s*/u, '')
+        .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!s) return false;
+      if (UNREADABLE_TEXT_RE.test(s) || FRONT_LEAK_RE.test(s) || GENERIC_CITY_ONLY_RE.test(s)) {
+        return false;
+      }
+      if (extractedName && s === extractedName) return false;
+      const stripped = s
+        .replace(
+          /(?:বাসা|হোল্ডিং|গ্রাম|রাস্তা|মহল্লা|ডাকঘর|পোস্ট|পোঃ|উপজেলা|থানা|জেলা|ওয়ার্ড|ওয়ার্ড|পৌরসভা|নং|রোড|সড়ক|সড়ক|সেক্টর|ব্লক|বাংলাদেশ|[:ঃ,.\-\/\s])/gu,
+          ''
+        )
+        .trim();
+      if ((stripped.match(/[\u0980-\u09FF]/g) || []).length < 4) return false;
+      if ((s.match(/[\u0980-\u09FF]/g) || []).length < 8) return false;
+      return s.split(/[\s,]+/).filter(Boolean).length >= 2;
+    };
+
     const filledLabels = [];
-    if (resultData.name && fields.name && fields.name.input) {
-      fields.name.input.value = resultData.name;
-      filledLabels.push('নাম');
+    let cleanNameVal = '';
+    if (isValidBanglaName(resultData.name) && fields.name && fields.name.input) {
+      cleanNameVal = String(resultData.name).trim();
+      fields.name.input.value = cleanNameVal;
+      filledLabels.push('Name');
     }
     if (resultData.nid && fields.nid && fields.nid.input) {
-      fields.nid.input.value = toBanglaDigits(resultData.nid);
-      filledLabels.push('এনআইডি');
+      const nidDigits = toBanglaDigits(resultData.nid).replace(/[^০-৯]/g, '');
+      if (nidDigits.length >= 10) {
+        fields.nid.input.value = nidDigits;
+        filledLabels.push('NID');
+      }
     }
-    if (resultData.address && fields.address && fields.address.input) {
-      fields.address.input.value = resultData.address;
-      filledLabels.push('ঠিকানা');
+    let addressFilled = false;
+    if (fields.address && fields.address.input) {
+      if (isValidBanglaAddress(resultData.address, cleanNameVal)) {
+        fields.address.input.value = String(resultData.address).trim();
+        fields.address.input.dataset.aiFilled = '1';
+        filledLabels.push('Address');
+        addressFilled = true;
+      } else if (fields.address.input.dataset.aiFilled === '1') {
+        fields.address.input.value = '';
+        delete fields.address.input.dataset.aiFilled;
+      }
     }
 
     syncIdCardSlotToSheet(slot, fields);
@@ -1231,15 +1282,18 @@ async function handleNidScanFiles(slot, fileList, fields) {
       setIdCardNidStatus(
         slot,
         'error',
-        'Could not auto-extract fields clearly. You can edit them manually below.'
+        'Could not auto-extract fields clearly. Please fill them manually below.'
       );
       return;
     }
 
+    const addressNote = addressFilled
+      ? ''
+      : ' Address left empty (not clearly readable — enter manually).';
     setIdCardNidStatus(
       slot,
       'success',
-      'AI স্ক্যান সম্পন্ন: ' + filledLabels.join(', ') + ' সফলভাবে লোড হয়েছে।'
+      'Scan complete: ' + filledLabels.join(', ') + ' loaded.' + addressNote
     );
   } catch (err) {
     setIdCardNidStatus(
@@ -1314,6 +1368,12 @@ function initIdCardTool() {
           fields.phone.input.value = cleaned;
         }
         syncIdCardSlotToSheet(slot, fields);
+      });
+    }
+
+    if (fields.address && fields.address.input) {
+      fields.address.input.addEventListener('input', () => {
+        delete fields.address.input.dataset.aiFilled;
       });
     }
 

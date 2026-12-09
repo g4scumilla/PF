@@ -24,15 +24,35 @@ interface ExtractedNidFields {
   address: string;
 }
 
+interface RawNidJsonResponse extends Partial<ExtractedNidFields> {
+  address_readable?: unknown;
+  addressReadable?: unknown;
+  address_found_in_image?: unknown;
+}
+
 const BANGLA_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
 const NID_EXTRACTION_PROMPT =
-  'Read the provided Bangladesh National ID (NID) card image(s) carefully. ' +
-  'Extract ONLY these 3 fields in Bangla and return ONLY valid JSON with keys "name", "nid", "address":\n' +
-  '1. "name": Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
-  '2. "nid": National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
-  '3. "address": Permanent address in Bangla (ঠিকানা) without the leading word "ঠিকানা:".\n' +
-  'If any field is not visible in the image(s), return "" (empty string, never "N/A"). Return ONLY raw JSON.';
+  'Read the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
+  'Return ONLY raw valid JSON with these exact 4 keys: "name", "nid", "address_readable", "address".\n' +
+  'Rules:\n' +
+  '1. "name": Cardholder full name in Bangla script (নাম) from the front side. Never return English name, father name, or mother name. If unreadable, return "".\n' +
+  '2. "nid": National ID Card number in Bangla digits (০-৯) only, no spaces or labels. If unreadable, return "".\n' +
+  '3. "address_readable": Boolean (true or false). Set true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visibly present in the image AND the words are clear enough to read accurately word-for-word. Set false if only the front side is shown, or if the back side text is blurry, tiny, dark, glared, cropped, or uncertain.\n' +
+  '4. "address": If "address_readable" is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (without the leading word "ঠিকানা:"). If "address_readable" is false or you are not 100% sure of the actual words, you MUST return "" (empty string).\n' +
+  'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, translate, or generate any random/example Bangladesh address (do not make up গ্রাম, ডাকঘর, উপজেলা, or জেলা). Do NOT copy father/mother names, place of birth (জন্মস্থান), or government header text into "address". Return ONLY raw JSON.';
+
+const UNREADABLE_VALUE_RE =
+  /^(n\/a|na|none|null|unknown|not visible|not available|not found|not clear|unclear|unreadable|illegible|blurry|front side|unable|cannot|missing|-+|—|নাই|নেই|পাওয়া যায়নি|পাওয়া যায়নি|দেখা যাচ্ছে না|বোঝা যাচ্ছে না|অস্পষ্ট|উল্লেখ নেই|নেই।|অজানা|তথ্য নেই|প্রযোজ্য নয়|প্রযোজ্য নয়|খালি|ফাঁকা|অনির্দিষ্ট)$/iu;
+
+const UNREADABLE_SUBSTRING_RE =
+  /(not\s*visible|not\s*available|not\s*found|not\s*clear|unable\s*to|cannot\s*(read|detect|see|understand)|unclear|unreadable|illegible|placeholder|example|sample|dummy|পাওয়া\s*যায়নি|পাওয়া\s*যায়নি|দেখা\s*যাচ্ছে\s*না|বোঝা\s*যাচ্ছে\s*না|পড়া\s*যাচ্ছে\s*না|পড়া\s*যাচ্ছে\s*না|উল্লেখ\s*নেই|সঠিক\s*তথ্য\s*নেই|তথ্য\s*পাওয়া\s*যায়নি|তথ্য\s*পাওয়া\s*যায়নি|অস্পষ্ট|উদাহরণ|নমুনা|অজানা|খালি\s*রাখা|\.\.\.|…|\*{3,}|x{3,}|\?{3,})/iu;
+
+const FRONT_OR_HEADER_LEAK_RE =
+  /(গণপ্রজাতন্ত্রী\s*বাংলাদেশ|জাতীয়\s*পরিচয়\s*পত্র|জাতীয়\s*পরিচয়\s*পত্র|নির্বাচন\s*কমিশন|date\s*of\s*birth|জন্ম\s*তারিখ|জন্মস্থান|প্রদানের\s*তারিখ|blood\s*group|রক্তের\s*গ্রুপ|signature|স্বাক্ষর|^(?:পিতা|মাতা|স্বামী|স্ত্রী)\s*[:ঃ-])/iu;
+
+const GENERIC_CITY_ONLY_RE =
+  /^(?:বাংলাদেশ|ঢাকা|কুমিল্লা|চট্টগ্রাম|সিলেট|রাজশাহী|খুলনা|বরিশাল|রংপুর|ময়মনসিংহ|ময়মনসিংহ)(?:\s*,\s*বাংলাদেশ)?$/u;
 
 function toBanglaDigits(value: string): string {
   return String(value || '').replace(/[0-9]/g, (d) => BANGLA_DIGITS[Number(d)]);
@@ -49,24 +69,74 @@ function normalizeNidNumber(raw: unknown): string {
 function cleanExtractedText(value: unknown): string {
   const str = String(value || '').trim();
   if (!str) return '';
-  if (/^(n\/a|na|none|null|unknown|not visible|not available|-+|—|নাই|নেই|পাওয়া যায়নি)$/iu.test(str)) {
+  if (UNREADABLE_VALUE_RE.test(str) || UNREADABLE_SUBSTRING_RE.test(str)) {
     return '';
   }
   return str;
 }
 
-function parseJsonFromAiResponse(raw: unknown): Partial<ExtractedNidFields> {
+function cleanBanglaName(value: unknown): string {
+  const cleaned = cleanExtractedText(value)
+    .replace(/^নাম\s*[:ঃ-]?\s*/u, '')
+    .trim();
+  if (!cleaned || !/[\u0980-\u09FF]/.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
+function cleanBanglaAddress(value: unknown, extractedName = ''): string {
+  const cleaned = cleanExtractedText(value)
+    .replace(/^স্থায়ী\s*ঠিকানা\s*[:ঃ-]?\s*/u, '')
+    .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  if (
+    UNREADABLE_VALUE_RE.test(cleaned) ||
+    UNREADABLE_SUBSTRING_RE.test(cleaned) ||
+    FRONT_OR_HEADER_LEAK_RE.test(cleaned) ||
+    GENERIC_CITY_ONLY_RE.test(cleaned)
+  ) {
+    return '';
+  }
+  if (extractedName && cleaned === extractedName) {
+    return '';
+  }
+  // Reject template labels that have no actual location names
+  const strippedLabels = cleaned
+    .replace(
+      /(?:বাসা|হোল্ডিং|গ্রাম|রাস্তা|মহল্লা|ডাকঘর|পোস্ট|পোঃ|উপজেলা|থানা|জেলা|ওয়ার্ড|ওয়ার্ড|পৌরসভা|নং|রোড|সড়ক|সড়ক|সেক্টর|ব্লক|বাংলাদেশ|[:ঃ,.\-\/\s])/gu,
+      ''
+    )
+    .trim();
+  const remainingBangla = strippedLabels.match(/[\u0980-\u09FF]/g) || [];
+  if (remainingBangla.length < 4) {
+    return '';
+  }
+  const banglaLetters = cleaned.match(/[\u0980-\u09FF]/g) || [];
+  if (banglaLetters.length < 8) {
+    return '';
+  }
+  const tokens = cleaned.split(/[\s,]+/).filter(Boolean);
+  if (tokens.length < 2) {
+    return '';
+  }
+  return cleaned;
+}
+
+function parseJsonFromAiResponse(raw: unknown): RawNidJsonResponse {
   if (!raw) return {};
   if (typeof raw === 'object' && !Array.isArray(raw)) {
     const obj = raw as Record<string, unknown>;
     if ('name' in obj || 'nid' in obj || 'address' in obj) {
-      return obj as Partial<ExtractedNidFields>;
+      return obj as RawNidJsonResponse;
     }
     if (typeof obj.response === 'string') {
       return parseJsonFromAiResponse(obj.response);
     }
     if (obj.response && typeof obj.response === 'object') {
-      return obj.response as Partial<ExtractedNidFields>;
+      return obj.response as RawNidJsonResponse;
     }
     if (Array.isArray(obj.choices) && obj.choices[0]) {
       const choice = obj.choices[0] as { message?: { content?: unknown } };
@@ -77,12 +147,12 @@ function parseJsonFromAiResponse(raw: unknown): Partial<ExtractedNidFields> {
   if (!text) return {};
   const cleaned = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
   try {
-    return JSON.parse(cleaned) as Partial<ExtractedNidFields>;
+    return JSON.parse(cleaned) as RawNidJsonResponse;
   } catch {
     const match = cleaned.match(/\{[\s\S]*\}/);
     if (match) {
       try {
-        return JSON.parse(match[0]) as Partial<ExtractedNidFields>;
+        return JSON.parse(match[0]) as RawNidJsonResponse;
       } catch {
         return {};
       }
@@ -100,16 +170,19 @@ function base64ToByteArray(base64: string): number[] {
   return bytes;
 }
 
-function finalizeFields(parsed: Partial<ExtractedNidFields>): ExtractedNidFields {
-  return {
-    name: cleanExtractedText(parsed.name)
-      .replace(/^নাম\s*[:ঃ-]?\s*/u, '')
-      .trim(),
-    nid: normalizeNidNumber(cleanExtractedText(parsed.nid)),
-    address: cleanExtractedText(parsed.address)
-      .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
-      .trim()
-  };
+function isExplicitFalse(val: unknown): boolean {
+  return val === false || String(val).trim().toLowerCase() === 'false';
+}
+
+function finalizeFields(parsed: RawNidJsonResponse): ExtractedNidFields {
+  const name = cleanBanglaName(parsed.name);
+  const nid = normalizeNidNumber(cleanExtractedText(parsed.nid));
+  const addressFlagFalse =
+    isExplicitFalse(parsed.address_readable) ||
+    isExplicitFalse(parsed.addressReadable) ||
+    isExplicitFalse(parsed.address_found_in_image);
+  const address = addressFlagFalse ? '' : cleanBanglaAddress(parsed.address, name);
+  return { name, nid, address };
 }
 
 function mergeFields(base: ExtractedNidFields, incoming: ExtractedNidFields): ExtractedNidFields {
@@ -137,7 +210,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
       {
         role: 'system',
         content:
-          'You are an accurate OCR extractor for Bangladesh National ID (NID) cards. Always return ONLY valid JSON with Bangla values for name, nid, and address.'
+          'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Return ONLY raw valid JSON. Extract ONLY text clearly legible in the image(s). NEVER invent, guess, or recall any sample address. If any field—especially address—is missing, front-side only, blurry, or unreadable, return "" for that field and set address_readable to false.'
       },
       {
         role: 'user',
@@ -145,13 +218,13 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
       }
     ],
     max_tokens: 512,
-    temperature: 0.1
+    temperature: 0
   };
 
   const visionModels = [
     '@cf/meta/llama-4-scout-17b-16e-instruct',
-    '@cf/meta/llama-3.2-11b-vision-instruct',
-    '@cf/mistralai/mistral-small-3.1-24b-instruct'
+    '@cf/mistralai/mistral-small-3.1-24b-instruct',
+    '@cf/meta/llama-3.2-11b-vision-instruct'
   ];
 
   let lastError: unknown = null;
@@ -188,7 +261,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
               prompt: NID_EXTRACTION_PROMPT,
               image: base64ToByteArray(img.data),
               max_tokens: 512,
-              temperature: 0.1
+              temperature: 0
             });
             combined = mergeFields(combined, finalizeFields(parseJsonFromAiResponse(rawSingle)));
           }
@@ -232,6 +305,7 @@ async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Prom
               }
             ],
             generationConfig: {
+              temperature: 0,
               responseMimeType: 'application/json'
             }
           })
