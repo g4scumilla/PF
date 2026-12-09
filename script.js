@@ -1224,13 +1224,6 @@ async function handleNidScanFiles(slot, fileList, fields) {
       fields.address.input.value = resultData.address;
       filledLabels.push('ঠিকানা');
     }
-    if (resultData.bloodGroup && fields.blood && fields.blood.input) {
-      const norm = normalizeBloodGroupToBangla(resultData.bloodGroup);
-      if (norm) {
-        fields.blood.input.value = norm;
-        filledLabels.push('রক্তের গ্রুপ (' + norm + ')');
-      }
-    }
 
     syncIdCardSlotToSheet(slot, fields);
 

@@ -141,11 +141,10 @@ async function runNidExtraction(
             {
               text:
                 'Read the provided Bangladesh National ID (NID) card image(s) carefully. ' +
-                'Extract ONLY these 4 fields in Bangla:\n' +
+                'Extract ONLY these 3 fields in Bangla:\n' +
                 '1. name: Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
                 '2. nid: National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
                 '3. address: Permanent address in Bangla (ঠিকানা) without the leading word "ঠিকানা:".\n' +
-                '4. bloodGroup: Blood group in Bangla (e.g., এ+, এ-, বি+, বি-, ও+, ও-, এবি+, এবি-) ONLY if clearly visible on the NID card; otherwise return empty string "".\n' +
                 'If any field is not visible in the provided side(s) of the NID card, return "" (empty string, never "N/A"). Never guess.'
             }
           ]
@@ -169,13 +168,9 @@ async function runNidExtraction(
               address: {
                 type: Type.STRING,
                 description: 'Full address in Bangla without prefix ঠিকানা:, or empty string "" if not visible.'
-              },
-              bloodGroup: {
-                type: Type.STRING,
-                description: 'Blood group in Bangla (e.g. বি+, ও+) ONLY if printed on card, otherwise "".'
               }
             },
-            required: ['name', 'nid', 'address', 'bloodGroup']
+            required: ['name', 'nid', 'address']
           }
         }
       });
@@ -232,14 +227,14 @@ async function startServer() {
 
       const rawReq = req as unknown as { raw?: { env?: { AI?: { run: (model: string, payload: unknown) => Promise<unknown> } } } };
       const cfEnv = rawReq.raw ? rawReq.raw.env : null;
-      let parsedData: { name?: string; nid?: string; address?: string; bloodGroup?: string } = {};
+      let parsedData: { name?: string; nid?: string; address?: string } = {};
 
       if (cfEnv && cfEnv.AI && typeof cfEnv.AI.run === 'function') {
         const imageBase64 = 'data:' + imageParts[0].inlineData.mimeType + ';base64,' + imageParts[0].inlineData.data;
         const aiRes = (await cfEnv.AI.run('@cf/meta/llama-3.2-11b-vision-instruct', {
           messages: [
-            { role: 'system', content: 'You are a precise NID card OCR extractor for Bangladesh. Return JSON with name, nid, address, bloodGroup in Bangla.' },
-            { role: 'user', content: 'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), address (ঠিকানা), and bloodGroup (রক্তের গ্রুপ) from this NID card in Bangla. Return valid JSON only.' }
+            { role: 'system', content: 'You are a precise NID card OCR extractor for Bangladesh. Return JSON with name, nid, address in Bangla.' },
+            { role: 'user', content: 'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), and address (ঠিকানা) from this NID card in Bangla. Return valid JSON only.' }
           ],
           image: imageBase64
         })) as { response?: string };
@@ -273,15 +268,13 @@ async function startServer() {
       const cleanedAddress = cleanExtractedText(parsedData.address)
         .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
         .trim();
-      const cleanedBloodGroup = normalizeBloodGroup(cleanExtractedText(parsedData.bloodGroup));
 
       return res.json({
         ok: true,
         data: {
           name: cleanedName,
           nid: cleanedNid,
-          address: cleanedAddress,
-          bloodGroup: cleanedBloodGroup
+          address: cleanedAddress
         }
       });
     } catch (err: unknown) {

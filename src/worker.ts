@@ -22,73 +22,16 @@ interface ExtractedNidFields {
   name: string;
   nid: string;
   address: string;
-  bloodGroup: string;
 }
 
 const BANGLA_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
-const BLOOD_GROUP_BANGLA_MAP: Record<string, string> = {
-  'A+': 'এ পজিটিভ',
-  'A +': 'এ পজিটিভ',
-  'A POSITIVE': 'এ পজিটিভ',
-  'A-': 'এ নেগেটিভ',
-  'A -': 'এ নেগেটিভ',
-  'A NEGATIVE': 'এ নেগেটিভ',
-  'B+': 'বি পজিটিভ',
-  'B +': 'বি পজিটিভ',
-  'B POSITIVE': 'বি পজিটিভ',
-  'B-': 'বি নেগেটিভ',
-  'B -': 'বি নেগেটিভ',
-  'B NEGATIVE': 'বি নেগেটিভ',
-  'O+': 'ও পজিটিভ',
-  'O +': 'ও পজিটিভ',
-  'O POSITIVE': 'ও পজিটিভ',
-  'O-': 'ও নেগেটিভ',
-  'O -': 'ও নেগেটিভ',
-  'O NEGATIVE': 'ও নেগেটিভ',
-  'AB+': 'এবি পজিটিভ',
-  'AB +': 'এবি পজিটিভ',
-  'AB POSITIVE': 'এবি পজিটিভ',
-  'AB-': 'এবি নেগেটিভ',
-  'AB -': 'এবি নেগেটিভ',
-  'AB NEGATIVE': 'এবি নেগেটিভ',
-  'এ+': 'এ পজিটিভ',
-  'এ-': 'এ নেগেটিভ',
-  'বি+': 'বি পজিটিভ',
-  'বি-': 'বি নেগেটিভ',
-  'ও+': 'ও পজিটিভ',
-  'ও-': 'ও নেগেটিভ',
-  'এবি+': 'এবি পজিটিভ',
-  'এবি-': 'এবি নেগেটিভ',
-  'এ পজিটিভ': 'এ পজিটিভ',
-  'এ পিজিটিভ': 'এ পজিটিভ',
-  'এ পজেটিভ': 'এ পজিটিভ',
-  'এ নেগেটিভ': 'এ নেগেটিভ',
-  'এ নেগেটীভ': 'এ নেগেটিভ',
-  'বি পজিটিভ': 'বি পজিটিভ',
-  'বি পিজিটিভ': 'বি পজিটিভ',
-  'বি পজেটিভ': 'বি পজিটিভ',
-  'বি নেগেটিভ': 'বি নেগেটিভ',
-  'বি নেগেটীভ': 'বি নেগেটিভ',
-  'ও পজিটিভ': 'ও পজিটিভ',
-  'ও পিজিটিভ': 'ও পজিটিভ',
-  'ও পজেটিভ': 'ও পজিটিভ',
-  'ও নেগেটিভ': 'ও নেগেটিভ',
-  'ও নেগেটীভ': 'ও নেগেটিভ',
-  'এবি পজিটিভ': 'এবি পজিটিভ',
-  'এবি পিজিটিভ': 'এবি পজিটিভ',
-  'এবি পজেটিভ': 'এবি পজিটিভ',
-  'এবি নেগেটিভ': 'এবি নেগেটিভ',
-  'এবি নেগেটীভ': 'এবি নেগেটিভ'
-};
-
 const NID_EXTRACTION_PROMPT =
   'Read the provided Bangladesh National ID (NID) card image(s) carefully. ' +
-  'Extract ONLY these 4 fields in Bangla and return ONLY valid JSON with keys "name", "nid", "address", "bloodGroup":\n' +
+  'Extract ONLY these 3 fields in Bangla and return ONLY valid JSON with keys "name", "nid", "address":\n' +
   '1. "name": Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
   '2. "nid": National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
   '3. "address": Permanent address in Bangla (ঠিকানা) without the leading word "ঠিকানা:".\n' +
-  '4. "bloodGroup": Blood group (e.g., "A+", "B+", "O+", "AB+", or Bangla "এ+", "ও+") ONLY if clearly visible on the card; otherwise "".\n' +
   'If any field is not visible in the image(s), return "" (empty string, never "N/A"). Return ONLY raw JSON.';
 
 function toBanglaDigits(value: string): string {
@@ -101,18 +44,6 @@ function normalizeNidNumber(raw: unknown): string {
   const banglaConverted = toBanglaDigits(str);
   const digitsOnly = banglaConverted.replace(/[^০-৯]/g, '');
   return digitsOnly || banglaConverted;
-}
-
-function normalizeBloodGroup(raw: unknown): string {
-  const str = String(raw || '').trim();
-  if (!str) return '';
-  const upper = str.toUpperCase().replace(/\s+/g, ' ').trim();
-  if (BLOOD_GROUP_BANGLA_MAP[upper]) return BLOOD_GROUP_BANGLA_MAP[upper];
-  const compact = upper.replace(/\s+/g, '');
-  if (BLOOD_GROUP_BANGLA_MAP[compact]) return BLOOD_GROUP_BANGLA_MAP[compact];
-  const signMatch = str.replace(/\s+/g, '');
-  if (BLOOD_GROUP_BANGLA_MAP[signMatch]) return BLOOD_GROUP_BANGLA_MAP[signMatch];
-  return '';
 }
 
 function cleanExtractedText(value: unknown): string {
@@ -128,7 +59,7 @@ function parseJsonFromAiResponse(raw: unknown): Partial<ExtractedNidFields> {
   if (!raw) return {};
   if (typeof raw === 'object' && !Array.isArray(raw)) {
     const obj = raw as Record<string, unknown>;
-    if ('name' in obj || 'nid' in obj || 'address' in obj || 'bloodGroup' in obj) {
+    if ('name' in obj || 'nid' in obj || 'address' in obj) {
       return obj as Partial<ExtractedNidFields>;
     }
     if (typeof obj.response === 'string') {
@@ -177,8 +108,7 @@ function finalizeFields(parsed: Partial<ExtractedNidFields>): ExtractedNidFields
     nid: normalizeNidNumber(cleanExtractedText(parsed.nid)),
     address: cleanExtractedText(parsed.address)
       .replace(/^ঠিকানা\s*[:ঃ-]?\s*/u, '')
-      .trim(),
-    bloodGroup: normalizeBloodGroup(cleanExtractedText(parsed.bloodGroup))
+      .trim()
   };
 }
 
@@ -186,13 +116,12 @@ function mergeFields(base: ExtractedNidFields, incoming: ExtractedNidFields): Ex
   return {
     name: base.name || incoming.name,
     nid: base.nid || incoming.nid,
-    address: base.address || incoming.address,
-    bloodGroup: base.bloodGroup || incoming.bloodGroup
+    address: base.address || incoming.address
   };
 }
 
 function hasAnyField(fields: ExtractedNidFields): boolean {
-  return Boolean(fields.name || fields.nid || fields.address || fields.bloodGroup);
+  return Boolean(fields.name || fields.nid || fields.address);
 }
 
 async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): Promise<ExtractedNidFields> {
@@ -208,7 +137,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
       {
         role: 'system',
         content:
-          'You are an accurate OCR extractor for Bangladesh National ID (NID) cards. Always return ONLY valid JSON with Bangla values for name, nid, address, and bloodGroup.'
+          'You are an accurate OCR extractor for Bangladesh National ID (NID) cards. Always return ONLY valid JSON with Bangla values for name, nid, and address.'
       },
       {
         role: 'user',
@@ -253,7 +182,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
 
       if (model === '@cf/meta/llama-3.2-11b-vision-instruct') {
         try {
-          let combined: ExtractedNidFields = { name: '', nid: '', address: '', bloodGroup: '' };
+          let combined: ExtractedNidFields = { name: '', nid: '', address: '' };
           for (const img of images) {
             const rawSingle = await ai.run(model, {
               prompt: NID_EXTRACTION_PROMPT,
@@ -277,7 +206,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
     throw lastError;
   }
 
-  return { name: '', nid: '', address: '', bloodGroup: '' };
+  return { name: '', nid: '', address: '' };
 }
 
 async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Promise<ExtractedNidFields> {
@@ -325,7 +254,7 @@ async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Prom
   }
 
   if (lastError) throw lastError;
-  return { name: '', nid: '', address: '', bloodGroup: '' };
+  return { name: '', nid: '', address: '' };
 }
 
 export default {
