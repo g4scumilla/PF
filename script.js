@@ -82,11 +82,18 @@ const els = {
   lookupErrorText: document.getElementById('lookup-error-text'),
 
   previewSection: document.getElementById('preview-section'),
+  previewTitle: document.getElementById('preview-title'),
+  previewDesc: document.getElementById('preview-desc'),
+  pfMemberBanner: document.getElementById('pf-member-banner'),
+  pfMemberBannerText: document.getElementById('pf-member-banner-text'),
   duplicateWarning: document.getElementById('duplicate-warning'),
   duplicateWarningText: document.getElementById('duplicate-warning-text'),
   valClock: document.getElementById('val-clock'),
   valName: document.getElementById('val-name'),
   valRank: document.getElementById('val-rank'),
+  itemEffectiveDate: document.getElementById('item-effective-date'),
+  itemJoiningDate: document.getElementById('item-joining-date'),
+  itemServiceLength: document.getElementById('item-service-length'),
   valEffectiveDate: document.getElementById('val-effective-date'),
   valJoiningDate: document.getElementById('val-joining-date'),
   labelServiceLength: document.getElementById('label-service-length'),
@@ -94,6 +101,10 @@ const els = {
 
   submitError: document.getElementById('submit-error'),
   submitErrorText: document.getElementById('submit-error-text'),
+  previewActionBar: document.getElementById('preview-action-bar'),
+  previewAltActions: document.getElementById('preview-alt-actions'),
+  previewBackHomeBtn: document.getElementById('preview-back-home-btn'),
+  previewIdCardBtn: document.getElementById('preview-idcard-btn'),
   confirmSaveBtn: document.getElementById('confirm-save-btn'),
   confirmSaveSpinner: document.getElementById('confirm-save-spinner'),
   confirmSaveLabel: document.getElementById('confirm-save-label'),
@@ -146,6 +157,12 @@ function init() {
   els.confirmSaveBtn.addEventListener('click', handleConfirmSave);
   els.cancelBtn.addEventListener('click', resetToSearch);
   els.anotherBtn.addEventListener('click', resetToSearch);
+  if (els.previewBackHomeBtn) {
+    els.previewBackHomeBtn.addEventListener('click', resetToSearch);
+  }
+  if (els.previewIdCardBtn) {
+    els.previewIdCardBtn.addEventListener('click', openIdCardFromPreview);
+  }
 
   initToolsMenu();
   initMobileBottomNav();
@@ -1693,7 +1710,7 @@ function initThemeToggle() {
 
 function initMobileBottomNav() {
   if (!els.mobileBottomNav) return;
-  const items = els.mobileBottomNav.querySelectorAll('.bottom-nav-item');
+  const items = els.mobileBottomNav.querySelectorAll('a.bottom-nav-item');
   items.forEach((link) => {
     link.addEventListener('click', (event) => {
       const targetHash = link.getAttribute('href') || '#portal';
@@ -1715,7 +1732,7 @@ function syncMobileBottomNav(hash) {
   else if (normalized === '#tools-download') activeRoute = 'forms';
   else if (normalized === '#tools') activeRoute = 'tools';
 
-  els.mobileBottomNav.querySelectorAll('.bottom-nav-item').forEach((item) => {
+  els.mobileBottomNav.querySelectorAll('.bottom-nav-item[data-route]').forEach((item) => {
     item.classList.toggle('is-active', item.dataset.route === activeRoute);
   });
 }
@@ -1733,9 +1750,9 @@ function initPortalInfoModal() {
     hideElement(modal);
   };
 
-  if (els.openPortalInfoBtn) {
-    els.openPortalInfoBtn.addEventListener('click', openModal);
-  }
+  document.querySelectorAll('[data-open-portal-info]').forEach((btn) => {
+    btn.addEventListener('click', openModal);
+  });
   if (els.closePortalInfoTop) {
     els.closePortalInfoTop.addEventListener('click', closeModal);
   }
@@ -1997,6 +2014,82 @@ async function performLookup(clock) {
   }
 }
 
+function applyPreviewEligibilityUI(eligibility, rec) {
+  const isPfMember = Boolean(eligibility && eligibility.isPfMember);
+  const canSubmit = Boolean(eligibility && eligibility.canSubmit);
+
+  els.duplicateWarning.classList.remove('status-warning', 'status-info', 'status-error');
+
+  if (isPfMember) {
+    if (els.previewTitle) {
+      els.previewTitle.textContent = 'Provident Fund Member Verified';
+    }
+    if (els.previewDesc) {
+      els.previewDesc.textContent = 'Active Provident Fund record confirmed for this employee.';
+    }
+    if (els.pfMemberBannerText) {
+      const clockText = rec && rec.clock ? rec.clock : state.currentClock;
+      els.pfMemberBannerText.textContent =
+        'Clock Number "' +
+        clockText +
+        '" is already an active Provident Fund member. No Provident Fund inclusion application is required.';
+    }
+    showElement(els.pfMemberBanner);
+    hideElement(els.duplicateWarning);
+    els.previewSection.classList.add('is-pf-member-view');
+    hideElement(els.itemEffectiveDate);
+    hideElement(els.itemJoiningDate);
+    hideElement(els.itemServiceLength);
+    hideElement(els.previewActionBar);
+    showElement(els.previewAltActions);
+    els.confirmSaveBtn.disabled = true;
+    return;
+  }
+
+  hideElement(els.pfMemberBanner);
+  els.previewSection.classList.remove('is-pf-member-view');
+  showElement(els.itemEffectiveDate);
+  showElement(els.itemJoiningDate);
+  showElement(els.itemServiceLength);
+
+  if (!canSubmit) {
+    if (els.previewTitle) {
+      els.previewTitle.textContent = 'Employee Record Summary';
+    }
+    if (els.previewDesc) {
+      els.previewDesc.textContent = 'Review the eligibility status below or return home.';
+    }
+    els.duplicateWarning.classList.add(eligibility.bannerClass || 'status-warning');
+    els.duplicateWarningText.textContent = eligibility.message || '';
+    showElement(els.duplicateWarning);
+    hideElement(els.previewActionBar);
+    showElement(els.previewAltActions);
+    els.confirmSaveBtn.disabled = true;
+  } else {
+    if (els.previewTitle) {
+      els.previewTitle.textContent = 'Confirm Provident Fund Details';
+    }
+    if (els.previewDesc) {
+      els.previewDesc.textContent = 'Read-only record. Check details and tap Confirm & Save.';
+    }
+    hideElement(els.duplicateWarning);
+    showElement(els.previewActionBar);
+    hideElement(els.previewAltActions);
+    els.confirmSaveBtn.disabled = false;
+  }
+}
+
+function openIdCardFromPreview() {
+  const clock = toEnglishNumeric((state.currentRecord && state.currentRecord.clock) || state.currentClock || '');
+  if (clock && els.idcardClock1Input) {
+    els.idcardClock1Input.value = clock;
+  }
+  navigateToHash('#tools-id-card');
+  if (els.idcardClock1Input) {
+    els.idcardClock1Input.focus();
+  }
+}
+
 function renderPreview(data) {
   const rec = data.record;
 
@@ -2010,17 +2103,7 @@ function renderPreview(data) {
 
   const eligibility = resolveClientEligibility(data, rec);
   state.canSubmit = eligibility.canSubmit;
-
-  els.duplicateWarning.classList.remove('status-warning', 'status-info', 'status-error');
-  if (!eligibility.canSubmit) {
-    els.duplicateWarning.classList.add(eligibility.bannerClass);
-    els.duplicateWarningText.textContent = eligibility.message;
-    showElement(els.duplicateWarning);
-    els.confirmSaveBtn.disabled = true;
-  } else {
-    hideElement(els.duplicateWarning);
-    els.confirmSaveBtn.disabled = false;
-  }
+  applyPreviewEligibilityUI(eligibility, rec);
 
   hideElement(els.submitError);
   state.portalStage = 'preview';
@@ -2036,6 +2119,7 @@ function resolveClientEligibility(data, rec) {
   if (data.eligibilityStatus === 'ALREADY_PF_MEMBER' || data.isPfMember || isClientPfMember) {
     return {
       canSubmit: false,
+      isPfMember: true,
       bannerClass: 'status-info',
       message:
         data.eligibilityMessage ||
@@ -2047,6 +2131,7 @@ function resolveClientEligibility(data, rec) {
     const slText = data.existingSl ? ' (SL ' + data.existingSl + ')' : '';
     return {
       canSubmit: false,
+      isPfMember: false,
       bannerClass: 'status-warning',
       message:
         data.eligibilityMessage ||
@@ -2061,6 +2146,7 @@ function resolveClientEligibility(data, rec) {
   if (data.eligibilityStatus === 'MISSING_JOINING_DATE' || !String(rec.joiningDate || '').trim()) {
     return {
       canSubmit: false,
+      isPfMember: false,
       bannerClass: 'status-warning',
       message:
         data.eligibilityMessage ||
@@ -2076,6 +2162,7 @@ function resolveClientEligibility(data, rec) {
   ) {
     return {
       canSubmit: false,
+      isPfMember: false,
       bannerClass: 'status-error',
       message:
         data.eligibilityMessage ||
@@ -2088,6 +2175,7 @@ function resolveClientEligibility(data, rec) {
   if (data.canSubmit === false) {
     return {
       canSubmit: false,
+      isPfMember: false,
       bannerClass: 'status-warning',
       message: data.eligibilityMessage || 'Submission is currently disabled for this record.'
     };
@@ -2095,6 +2183,7 @@ function resolveClientEligibility(data, rec) {
 
   return {
     canSubmit: true,
+    isPfMember: false,
     bannerClass: 'status-info',
     message: ''
   };
@@ -2130,17 +2219,20 @@ async function handleConfirmSave() {
       ];
       if (data && blockingCodes.includes(data.code)) {
         state.canSubmit = false;
-        els.duplicateWarning.classList.remove('status-warning', 'status-info', 'status-error');
-        els.duplicateWarning.classList.add(
-          data.code === 'ALREADY_PF_MEMBER'
-            ? 'status-info'
-            : data.code === 'NOT_ELIGIBLE_SERVICE_LENGTH'
-              ? 'status-error'
-              : 'status-warning'
+        applyPreviewEligibilityUI(
+          {
+            canSubmit: false,
+            isPfMember: data.code === 'ALREADY_PF_MEMBER',
+            bannerClass:
+              data.code === 'ALREADY_PF_MEMBER'
+                ? 'status-info'
+                : data.code === 'NOT_ELIGIBLE_SERVICE_LENGTH'
+                  ? 'status-error'
+                  : 'status-warning',
+            message: message
+          },
+          state.currentRecord || { clock: state.currentClock }
         );
-        els.duplicateWarningText.textContent = message;
-        showElement(els.duplicateWarning);
-        els.confirmSaveBtn.disabled = true;
       } else {
         showSubmitError(message);
       }
@@ -2184,9 +2276,22 @@ function resetToSearch() {
   hideClockSuggestions();
   hideElement(els.lookupError);
   hideElement(els.submitError);
+  hideElement(els.pfMemberBanner);
   hideElement(els.duplicateWarning);
   els.duplicateWarning.classList.remove('status-info', 'status-error');
   els.duplicateWarning.classList.add('status-warning');
+  els.previewSection.classList.remove('is-pf-member-view');
+  showElement(els.itemEffectiveDate);
+  showElement(els.itemJoiningDate);
+  showElement(els.itemServiceLength);
+  if (els.previewTitle) {
+    els.previewTitle.textContent = 'Confirm Provident Fund Details';
+  }
+  if (els.previewDesc) {
+    els.previewDesc.textContent = 'Read-only record. Check details and tap Confirm & Save.';
+  }
+  showElement(els.previewActionBar);
+  hideElement(els.previewAltActions);
   hideElement(els.previewSection);
   hideElement(els.successSection);
   els.confirmSaveBtn.disabled = false;

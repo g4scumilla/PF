@@ -66,6 +66,14 @@
             </svg>
             <span>Steps</span>
           </a>
+          <button type="button" class="nav-link nav-link-btn" data-open-portal-info>
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 16v-4"></path>
+              <path d="M12 8h.01"></path>
+            </svg>
+            <span>Info</span>
+          </button>
         </nav>
 
         <div class="topbar-actions">
@@ -105,26 +113,26 @@
           </a>
         </div>
       </div>
-    </header>
 
-    <section class="notice-strip" aria-label="Notice Board">
-      <div class="container">
-        <div class="notice-card">
-          <div class="notice-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="m3 11 18-5v12L3 14v-3z"></path>
-              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
-            </svg>
-            <span>Notice</span>
-          </div>
-          <div class="notice-marquee">
-            <p class="notice-track" lang="bn">
-              Tools মেনু থেকে PF Inclusion ফর্মটি ডাউনলোড করা যাবে।
-            </p>
+      <section class="notice-strip" aria-label="Notice Board">
+        <div class="container">
+          <div class="notice-card">
+            <div class="notice-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="m3 11 18-5v12L3 14v-3z"></path>
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
+              </svg>
+              <span>Notice</span>
+            </div>
+            <div class="notice-marquee">
+              <p class="notice-track" lang="bn">
+                Tools মেনু থেকে PF Inclusion ফর্মটি ডাউনলোড করা যাবে। &nbsp;&bull;&nbsp; G4S আই ডি কার্ডের এপ্লিকেশন মডিউল যোগ করা হয়েছে।
+              </p>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </header>
 
     <main class="container main-shell">
       <!-- Independent Tools Page View -->
@@ -934,12 +942,6 @@
           <!-- Step A: Clock Number Search (Image 2 halo emblem & crisp card style) -->
           <section id="lookup-section" class="card card-accent-top" aria-labelledby="lookup-title">
             <div class="lookup-hero-emblem-row">
-              <div class="lookup-halo-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
-                  <path d="m9 12 2 2 4-4"></path>
-                </svg>
-              </div>
               <div class="lookup-verified-tag">
                 <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
@@ -1052,7 +1054,26 @@
               </div>
               <div>
                 <h2 id="preview-title" class="card-title">Confirm Provident Fund Details</h2>
-                <p class="card-desc">Read-only record. Check details and tap Confirm &amp; Save.</p>
+                <p id="preview-desc" class="card-desc">Read-only record. Check details and tap Confirm &amp; Save.</p>
+              </div>
+            </div>
+
+            <div id="pf-member-banner" class="pf-member-banner hidden" role="status">
+              <div class="pf-member-icon-wrap" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+                  <path d="m9 12 2 2 4-4"></path>
+                </svg>
+              </div>
+              <div class="pf-member-copy">
+                <div class="pf-member-title">
+                  <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="m9 12 2 2 4-4"></path>
+                  </svg>
+                  <span>Already a Provident Fund Member</span>
+                </div>
+                <p id="pf-member-banner-text" class="pf-member-text"></p>
               </div>
             </div>
 
@@ -1106,7 +1127,7 @@
                 </div>
               </div>
 
-              <div class="record-item">
+              <div id="item-effective-date" class="record-item">
                 <span class="record-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="4" width="18" height="18" rx="2"></rect>
@@ -1122,7 +1143,7 @@
                 </div>
               </div>
 
-              <div class="record-item">
+              <div id="item-joining-date" class="record-item">
                 <span class="record-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="4" width="18" height="18" rx="2"></rect>
@@ -1137,7 +1158,7 @@
                 </div>
               </div>
 
-              <div class="record-item">
+              <div id="item-service-length" class="record-item">
                 <span class="record-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="9"></circle>
@@ -1160,7 +1181,7 @@
               <span id="submit-error-text"></span>
             </div>
 
-            <div class="action-bar action-bar-split">
+            <div id="preview-action-bar" class="action-bar action-bar-split">
               <button type="button" id="confirm-save-btn" class="btn btn-primary">
                 <span id="confirm-save-spinner" class="spinner spinner-light hidden" aria-hidden="true"></span>
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -1174,6 +1195,26 @@
                   <path d="m6 6 12 12"></path>
                 </svg>
                 <span>Cancel</span>
+              </button>
+            </div>
+
+            <div id="preview-alt-actions" class="action-bar action-bar-split hidden">
+              <button type="button" id="preview-back-home-btn" class="btn btn-primary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                  <path d="M3 10.5 12 3l9 7.5"></path>
+                  <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+                </svg>
+                <span>Back to Home</span>
+              </button>
+              <button type="button" id="preview-idcard-btn" class="btn btn-secondary">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+                  <circle cx="9" cy="11" r="2.2"></circle>
+                  <path d="M6.5 16.5c.8-1.4 2-2 2.5-2s1.7.6 2.5 2"></path>
+                  <path d="M14.5 10h4"></path>
+                  <path d="M14.5 14h3"></path>
+                </svg>
+                <span>Make ID Card</span>
               </button>
             </div>
           </section>
@@ -1358,47 +1399,6 @@
       </div>
     </main>
 
-    <footer class="site-footer">
-      <div class="container">
-        <div class="footer-card">
-          <div class="footer-brand">
-            <span class="footer-icon-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
-                <path d="m9 12 2 2 4-4"></path>
-              </svg>
-            </span>
-            <span class="footer-brand-text">G4S · Allied Universal · Cumilla PF Portal</span>
-          </div>
-          <div class="footer-actions-row">
-            <div class="footer-credit">
-              <svg class="footer-credit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
-                <polyline points="16 18 22 12 16 6"></polyline>
-                <polyline points="8 6 2 12 8 18"></polyline>
-              </svg>
-              <span>Developed by:</span>
-              <a href="https://kaficumilla.shop" target="_blank" rel="noopener noreferrer" class="footer-link">
-                <span>Abdullahil Kuafi</span>
-                <svg class="footer-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                  <path d="M15 3h6v6"></path>
-                  <path d="M10 14 21 3"></path>
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                </svg>
-              </a>
-            </div>
-            <button type="button" id="open-portal-info-btn" class="footer-info-btn">
-              <svg class="footer-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"></circle>
-                <path d="M12 16v-4"></path>
-                <path d="M12 8h.01"></path>
-              </svg>
-              <span>Portal Info</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </footer>
-
     <!-- Mobile Thumb-Zone Bottom Navigation Bar (Image 3 style) -->
     <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile quick navigation">
       <a href="#portal" data-route="portal" class="bottom-nav-item is-active">
@@ -1432,6 +1432,14 @@
         </svg>
         <span>Forms</span>
       </a>
+      <button type="button" id="open-portal-info-btn" data-open-portal-info class="bottom-nav-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 16v-4"></path>
+          <path d="M12 8h.01"></path>
+        </svg>
+        <span>Info</span>
+      </button>
     </nav>
 
     <!-- Portal & Developer Profile Modal (Image 1 visual frame & decoration) -->
