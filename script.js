@@ -1158,10 +1158,10 @@ async function handleNidScanFiles(slot, fileList, fields) {
   );
 
   try {
-    const isCloudflareStatic =
-      window.location.hostname.includes('.workers.dev') ||
+    const isPureStaticHost =
       window.location.hostname.includes('pages.dev') ||
       window.location.hostname.includes('github.io');
+    const isWorkersDomain = window.location.hostname.includes('.workers.dev');
 
     const imagePayloads = [];
     for (const file of files) {
@@ -1186,7 +1186,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
       const json = await resp.json().catch(() => null);
 
       if (!resp.ok || !json || !json.ok) {
-        if (isCloudflareStatic && (resp.status === 404 || resp.status === 405 || !resp.ok)) {
+        if ((isPureStaticHost || isWorkersDomain) && (resp.status === 404 || resp.status === 405) && (!json || !json.error)) {
           throw new Error(
             'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
           );
@@ -1199,7 +1199,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
       resultData = json.data;
     } catch (fetchErr) {
-      if (isCloudflareStatic) {
+      if (isPureStaticHost && fetchErr && fetchErr.name === 'TypeError') {
         throw new Error(
           'AI NID scan is unavailable on static hosting. Open the AI Studio app link for AI scan, or fill manually.'
         );
