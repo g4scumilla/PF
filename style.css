@@ -1017,6 +1017,14 @@ body[data-stage="tools"] .portal-grid {
   color: var(--text-muted);
 }
 
+.idcard-nid-scan-tip {
+  margin: 0;
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.32;
+  color: var(--text-secondary);
+}
+
 .idcard-nid-scan-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -22,6 +22,7 @@ interface ExtractedNidFields {
   name: string;
   nid: string;
   address: string;
+  bloodGroup: string;
 }
 
 type FieldIssueCode =
@@ -35,6 +36,8 @@ type FieldIssueCode =
   | 'unreadable';
 
 interface NidScanDiagnostics {
+  frontPresent: boolean;
+  backPresent: boolean;
   addressStatus: FieldIssueCode;
   frontStatus: FieldIssueCode;
   reason: string;
@@ -46,6 +49,11 @@ interface ExtractionOutcome {
 }
 
 interface RawNidJsonResponse extends Partial<ExtractedNidFields> {
+  blood_group?: unknown;
+  front_present?: unknown;
+  frontPresent?: unknown;
+  back_present?: unknown;
+  backPresent?: unknown;
   address_readable?: unknown;
   addressReadable?: unknown;
   address_found_in_image?: unknown;
@@ -58,18 +66,68 @@ interface RawNidJsonResponse extends Partial<ExtractedNidFields> {
 
 const BANGLA_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
+const BLOOD_GROUP_BANGLA_MAP: Record<string, string> = {
+  'A+': 'এ পজিটিভ',
+  'A +': 'এ পজিটিভ',
+  'A POSITIVE': 'এ পজিটিভ',
+  'A-': 'এ নেগেটিভ',
+  'A -': 'এ নেগেটিভ',
+  'A NEGATIVE': 'এ নেগেটিভ',
+  'B+': 'বি পজিটিভ',
+  'B +': 'বি পজিটিভ',
+  'B POSITIVE': 'বি পজিটিভ',
+  'B-': 'বি নেগেটিভ',
+  'B -': 'বি নেগেটিভ',
+  'B NEGATIVE': 'বি নেগেটিভ',
+  'O+': 'ও পজিটিভ',
+  'O +': 'ও পজিটিভ',
+  'O POSITIVE': 'ও পজিটিভ',
+  'O-': 'ও নেগেটিভ',
+  'O -': 'ও নেগেটিভ',
+  'O NEGATIVE': 'ও নেগেটিভ',
+  'AB+': 'এবি পজিটিভ',
+  'AB +': 'এবি পজিটিভ',
+  'AB POSITIVE': 'এবি পজিটিভ',
+  'AB-': 'এবি নেগেটিভ',
+  'AB -': 'এবি নেগেটিভ',
+  'AB NEGATIVE': 'এবি নেগেটিভ',
+  'এ+': 'এ পজিটিভ',
+  'এ-': 'এ নেগেটিভ',
+  'বি+': 'বি পজিটিভ',
+  'বি-': 'বি নেগেটিভ',
+  'ও+': 'ও পজিটিভ',
+  'ও-': 'ও নেগেটিভ',
+  'এবি+': 'এবি পজিটিভ',
+  'এবি-': 'এবি নেগেটিভ',
+  'এ পজিটিভ': 'এ পজিটিভ',
+  'এ নেগেটিভ': 'এ নেগেটিভ',
+  'বি পজিটিভ': 'বি পজিটিভ',
+  'বি নেগেটিভ': 'বি নেগেটিভ',
+  'ও পজিটিভ': 'ও পজিটিভ',
+  'ও নেগেটিভ': 'ও নেগেটিভ',
+  'এবি পজিটিভ': 'এবি পজিটিভ',
+  'এবি নেগেটিভ': 'এবি নেগেটিভ'
+};
+
 const NID_EXTRACTION_PROMPT =
-  'Read the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
-  'Return ONLY raw valid JSON with these exact keys: "name", "nid", "address_readable", "address", "front_issue", "address_issue", "reason".\n' +
-  'Rules:\n' +
-  '1. "name": Cardholder full name in Bangla script (নাম) from the front side. Never return English name, father name, or mother name. If unreadable, return "".\n' +
-  '2. "nid": National ID Card number in Bangla digits (০-৯) only, no spaces or labels. If unreadable, return "".\n' +
-  '3. "address_readable": Boolean (true or false). Set true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visibly present in the image AND clearly legible word-for-word. Set false if only the front side is shown, or if the back side text is blurry, tiny, dark, glared, cropped, or uncertain.\n' +
-  '4. "address": If "address_readable" is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (without the leading word "ঠিকানা:"). If "address_readable" is false or you are not 100% sure, return "".\n' +
-  '5. "front_issue": One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Use "none" if both name and nid are clearly read.\n' +
-  '6. "address_issue": One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Use "none" if address is clearly read.\n' +
-  '7. "reason": Short 1-sentence plain-English explanation ONLY if any field could not be read (e.g., "Only front side uploaded; back-side address is missing." or "Back-side address text is too blurry to read clearly."). Otherwise "".\n' +
-  'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh address. Return ONLY raw JSON.';
+  'Inspect the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
+  'Return ONLY raw valid JSON with these exact keys: "front_present", "back_present", "name", "nid", "address_readable", "address", "blood_group", "front_issue", "address_issue", "reason".\n' +
+  'STEP 1 — LAYOUT CHECK:\n' +
+  '- First check if a SINGLE image/page already contains BOTH the front side AND the back side of the NID card (e.g., an A4 photocopy, PDF printout, collage, or side-by-side/top-bottom photo).\n' +
+  '- Also handle 2 separate images (front + back), single-sided images (front-only or back-only), rotated cards, Smart NID cards, and old laminated paper NID cards.\n' +
+  '- Set "front_present" (boolean) = true if the front side (photo, নাম, Name, Date of Birth, NID No) is visible anywhere.\n' +
+  '- Set "back_present" (boolean) = true if the back side (ঠিকানা / Address, barcode/MRZ, Blood Group, প্রদানের তারিখ) is visible anywhere.\n\n' +
+  'STEP 2 — FIELD EXTRACTION:\n' +
+  '1. "name": Cardholder full name in Bangla script (নাম) from the front side. Never return English name, father name (পিতা), mother name (মাতা), or spouse name. Omit "নাম:". If unreadable, return "".\n' +
+  '2. "nid": National ID Card number (10, 13, or 17 digits) in Bangla digits (০-৯) only, no spaces or labels. If unreadable, return "".\n' +
+  '3. "address_readable": Boolean (true or false). Set true ONLY if the permanent address (ঠিকানা) on the back side is visibly present AND clearly legible word-for-word; false if back side is missing or text is blurry, tiny, dark, glared, cropped, or uncertain.\n' +
+  '4. "address": If "address_readable" is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (without the leading word "ঠিকানা:" and without Blood Group or Issue Date). Otherwise return "".\n' +
+  '5. "blood_group": Standard blood group ("A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-") ONLY if clearly printed on the NID card; otherwise "".\n\n' +
+  'STEP 3 — ISSUE DIAGNOSTICS:\n' +
+  '6. "front_issue": One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if both name and nid are read; set "back_only" if only the back side was provided.\n' +
+  '7. "address_issue": One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if address is read; set "front_only" if only the front side was provided.\n' +
+  '8. "reason": Short 1-sentence plain-English reason ONLY if any field could not be read (e.g., "Only front side visible; back side needed for address."). Otherwise "".\n' +
+  'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh name, NID number, or address. Return ONLY raw JSON.';
 
 const UNREADABLE_VALUE_RE =
   /^(n\/a|na|none|null|unknown|not visible|not available|not found|not clear|unclear|unreadable|illegible|blurry|front side|unable|cannot|missing|-+|—|নাই|নেই|পাওয়া যায়নি|পাওয়া যায়নি|দেখা যাচ্ছে না|বোঝা যাচ্ছে না|অস্পষ্ট|উল্লেখ নেই|নেই।|অজানা|তথ্য নেই|প্রযোজ্য নয়|প্রযোজ্য নয়|খালি|ফাঁকা|অনির্দিষ্ট)$/iu;
@@ -93,6 +151,18 @@ function normalizeNidNumber(raw: unknown): string {
   const banglaConverted = toBanglaDigits(str);
   const digitsOnly = banglaConverted.replace(/[^০-৯]/g, '');
   return digitsOnly || banglaConverted;
+}
+
+function normalizeBloodGroup(raw: unknown): string {
+  const str = String(raw || '').trim();
+  if (!str) return '';
+  const upper = str.toUpperCase().replace(/\s+/g, ' ').trim();
+  if (BLOOD_GROUP_BANGLA_MAP[upper]) return BLOOD_GROUP_BANGLA_MAP[upper];
+  const compact = upper.replace(/\s+/g, '');
+  if (BLOOD_GROUP_BANGLA_MAP[compact]) return BLOOD_GROUP_BANGLA_MAP[compact];
+  const signMatch = str.replace(/\s+/g, '');
+  if (BLOOD_GROUP_BANGLA_MAP[signMatch]) return BLOOD_GROUP_BANGLA_MAP[signMatch];
+  return '';
 }
 
 function cleanExtractedText(value: unknown): string {
@@ -233,21 +303,43 @@ function finalizeOutcome(parsed: RawNidJsonResponse): ExtractionOutcome {
     isExplicitFalse(parsed.addressReadable) ||
     isExplicitFalse(parsed.address_found_in_image);
   const address = addressFlagFalse ? '' : cleanBanglaAddress(parsed.address, name);
+  const bloodGroup = normalizeBloodGroup(parsed.blood_group ?? parsed.bloodGroup);
 
-  const rawFrontIssue = normalizeIssueCode(parsed.front_issue ?? parsed.frontIssue, 'unreadable');
-  const rawAddressIssue = normalizeIssueCode(parsed.address_issue ?? parsed.addressIssue, 'unreadable');
+  const frontExplicitFalse =
+    isExplicitFalse(parsed.front_present) || isExplicitFalse(parsed.frontPresent);
+  const backExplicitFalse =
+    isExplicitFalse(parsed.back_present) || isExplicitFalse(parsed.backPresent);
+
+  const rawFrontIssue = normalizeIssueCode(
+    parsed.front_issue ?? parsed.frontIssue,
+    frontExplicitFalse ? 'back_only' : 'unreadable'
+  );
+  const rawAddressIssue = normalizeIssueCode(
+    parsed.address_issue ?? parsed.addressIssue,
+    backExplicitFalse ? 'front_only' : 'unreadable'
+  );
 
   const frontStatus: FieldIssueCode =
-    name && nid ? 'ok' : rawFrontIssue === 'ok' ? 'unreadable' : rawFrontIssue;
+    name && nid
+      ? 'ok'
+      : rawFrontIssue === 'ok'
+        ? frontExplicitFalse
+          ? 'back_only'
+          : 'unreadable'
+        : rawFrontIssue;
   const addressStatus: FieldIssueCode = address
     ? 'ok'
     : rawAddressIssue === 'ok'
-      ? 'unreadable'
+      ? backExplicitFalse
+        ? 'front_only'
+        : 'unreadable'
       : rawAddressIssue;
 
   return {
-    fields: { name, nid, address },
+    fields: { name, nid, address, bloodGroup },
     diagnostics: {
+      frontPresent: !frontExplicitFalse || Boolean(name || nid),
+      backPresent: !backExplicitFalse || Boolean(address || bloodGroup),
       addressStatus,
       frontStatus,
       reason: sanitizeReason(parsed.reason)
@@ -274,11 +366,14 @@ function mergeOutcomes(base: ExtractionOutcome, incoming: ExtractionOutcome): Ex
   const fields: ExtractedNidFields = {
     name: base.fields.name || incoming.fields.name,
     nid: base.fields.nid || incoming.fields.nid,
-    address: base.fields.address || incoming.fields.address
+    address: base.fields.address || incoming.fields.address,
+    bloodGroup: base.fields.bloodGroup || incoming.fields.bloodGroup
   };
   return {
     fields,
     diagnostics: {
+      frontPresent: base.diagnostics.frontPresent || incoming.diagnostics.frontPresent,
+      backPresent: base.diagnostics.backPresent || incoming.diagnostics.backPresent,
       frontStatus: pickStrongerIssue(
         base.diagnostics.frontStatus,
         incoming.diagnostics.frontStatus,
@@ -295,7 +390,7 @@ function mergeOutcomes(base: ExtractionOutcome, incoming: ExtractionOutcome): Ex
 }
 
 function hasAnyField(fields: ExtractedNidFields): boolean {
-  return Boolean(fields.name || fields.nid || fields.address);
+  return Boolean(fields.name || fields.nid || fields.address || fields.bloodGroup);
 }
 
 async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): Promise<ExtractionOutcome> {
@@ -311,7 +406,7 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
       {
         role: 'system',
         content:
-          'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Return ONLY raw valid JSON. Extract ONLY text clearly legible in the image(s). NEVER invent, guess, or recall any sample address. If any field—especially address—is missing, front-side only, blurry, or unreadable, return "" for that field, set address_readable to false, and provide the exact issue code and short reason.'
+          'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. First inspect whether one single page/image contains both front and back sides before concluding a side is missing. Return ONLY raw valid JSON. Extract ONLY text clearly legible in the image(s). NEVER invent, guess, or recall any sample address.'
       },
       {
         role: 'user',
@@ -364,8 +459,14 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
       if (model === '@cf/meta/llama-3.2-11b-vision-instruct') {
         try {
           let combined: ExtractionOutcome = {
-            fields: { name: '', nid: '', address: '' },
-            diagnostics: { addressStatus: 'unreadable', frontStatus: 'unreadable', reason: '' }
+            fields: { name: '', nid: '', address: '', bloodGroup: '' },
+            diagnostics: {
+              frontPresent: false,
+              backPresent: false,
+              addressStatus: 'unreadable',
+              frontStatus: 'unreadable',
+              reason: ''
+            }
           };
           for (const img of images) {
             const rawSingle = await ai.run(model, {
@@ -398,13 +499,19 @@ async function runWorkersAiVision(ai: WorkersAiBinding, images: ImageInput[]): P
   }
 
   return {
-    fields: { name: '', nid: '', address: '' },
-    diagnostics: { addressStatus: 'unreadable', frontStatus: 'unreadable', reason: '' }
+    fields: { name: '', nid: '', address: '', bloodGroup: '' },
+    diagnostics: {
+      frontPresent: false,
+      backPresent: false,
+      addressStatus: 'unreadable',
+      frontStatus: 'unreadable',
+      reason: ''
+    }
   };
 }
 
 async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Promise<ExtractionOutcome> {
-  const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+  const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
   let lastError: unknown = null;
 
   for (const model of models) {
@@ -426,7 +533,6 @@ async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Prom
               }
             ],
             generationConfig: {
-              temperature: 0,
               responseMimeType: 'application/json'
             }
           })
@@ -450,8 +556,14 @@ async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Prom
 
   if (lastError) throw lastError;
   return {
-    fields: { name: '', nid: '', address: '' },
-    diagnostics: { addressStatus: 'unreadable', frontStatus: 'unreadable', reason: '' }
+    fields: { name: '', nid: '', address: '', bloodGroup: '' },
+    diagnostics: {
+      frontPresent: false,
+      backPresent: false,
+      addressStatus: 'unreadable',
+      frontStatus: 'unreadable',
+      reason: ''
+    }
   };
 }
 

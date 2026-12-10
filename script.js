@@ -104,7 +104,7 @@ const els = {
   previewActionBar: document.getElementById('preview-action-bar'),
   previewAltActions: document.getElementById('preview-alt-actions'),
   previewBackHomeBtn: document.getElementById('preview-back-home-btn'),
-  previewIdCardBtn: document.getElementById('preview-idcard-btn'),
+  previewToolsBtn: document.getElementById('preview-tools-btn'),
   confirmSaveBtn: document.getElementById('confirm-save-btn'),
   confirmSaveSpinner: document.getElementById('confirm-save-spinner'),
   confirmSaveLabel: document.getElementById('confirm-save-label'),
@@ -160,8 +160,8 @@ function init() {
   if (els.previewBackHomeBtn) {
     els.previewBackHomeBtn.addEventListener('click', resetToSearch);
   }
-  if (els.previewIdCardBtn) {
-    els.previewIdCardBtn.addEventListener('click', openIdCardFromPreview);
+  if (els.previewToolsBtn) {
+    els.previewToolsBtn.addEventListener('click', () => navigateToHash('#tools'));
   }
 
   initToolsMenu();
@@ -1321,9 +1321,27 @@ async function handleNidScanFiles(slot, fileList, fields) {
         fields.address.input.dataset.aiFilled = '1';
         filledLabels.push('ঠিকানা');
         addressFilled = true;
-      } else if (fields.address.input.dataset.aiFilled === '1') {
+      } else if (
+        fields.address.input.dataset.aiFilled === '1' &&
+        scanDiagnostics &&
+        scanDiagnostics.backPresent === true &&
+        !isValidBanglaAddress(fields.address.input.value, cleanNameVal)
+      ) {
         fields.address.input.value = '';
         delete fields.address.input.dataset.aiFilled;
+      }
+    }
+
+    if (resultData.bloodGroup && fields.blood && fields.blood.input) {
+      const bnBlood = normalizeBloodGroupToBangla(resultData.bloodGroup);
+      if (bnBlood) {
+        const hasOption = Array.from(fields.blood.input.options || []).some(
+          (opt) => opt.value === bnBlood
+        );
+        if (hasOption) {
+          fields.blood.input.value = bnBlood;
+          filledLabels.push('রক্তের গ্রুপ');
+        }
       }
     }
 
@@ -1331,30 +1349,36 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
     const addressIssue = (scanDiagnostics && scanDiagnostics.addressStatus) || 'unreadable';
     const frontIssue = (scanDiagnostics && scanDiagnostics.frontStatus) || 'unreadable';
+    const frontPresent = scanDiagnostics ? scanDiagnostics.frontPresent !== false : nameFilled || nidFilled;
+    const backPresent = scanDiagnostics ? scanDiagnostics.backPresent !== false : addressFilled;
+
+    const hasNameNow = Boolean(fields.name && fields.name.input && fields.name.input.value.trim());
+    const hasNidNow = Boolean(fields.nid && fields.nid.input && fields.nid.input.value.trim());
+    const hasAddressNow = Boolean(fields.address && fields.address.input && fields.address.input.value.trim());
 
     const describeIssueBangla = (issueCode, targetLabel, imageCount) => {
       if (issueCode === 'not_nid') {
         return 'ছবিটি বাংলাদেশের সঠিক এনআইডি কার্ড বলে মনে হচ্ছে না';
       }
-      if (issueCode === 'front_only') {
+      if (issueCode === 'front_only' || (!backPresent && targetLabel === 'ঠিকানা')) {
         return imageCount === 1
-          ? 'শুধুমাত্র সামনের অংশের ছবি দেওয়া হয়েছে (ঠিকানার জন্য পেছনের ছবিও দিন)'
+          ? 'এই ছবিতে কেবল সামনের অংশ দেখা যাচ্ছে — ঠিকানার জন্য অনুগ্রহ করে এনআইডির পেছনের অংশের ছবি তুলুন বা আপলোড করুন'
           : 'পেছনের অংশের স্পষ্ট ছবি পাওয়া যায়নি';
       }
-      if (issueCode === 'back_only') {
-        return 'শুধুমাত্র পেছনের অংশের ছবি দেওয়া হয়েছে (নাম ও এনআইডির জন্য সামনের ছবিও দিন)';
+      if (issueCode === 'back_only' || (!frontPresent && targetLabel !== 'ঠিকানা')) {
+        return 'এই ছবিতে কেবল পেছনের অংশ দেখা যাচ্ছে — নাম ও এনআইডির জন্য অনুগ্রহ করে এনআইডির সামনের অংশের ছবি তুলুন বা আপলোড করুন';
       }
       if (issueCode === 'blurry') {
-        return 'ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় ' + targetLabel + ' পড়া যায়নি';
+        return 'ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় ' + targetLabel + ' পড়া যায়নি (স্পষ্ট আলোতে আবার ছবি দিন)';
       }
       if (issueCode === 'glare_or_dark') {
-        return 'অতিরিক্ত আলো, গ্লেয়ার বা ছায়ার কারণে ' + targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
+        return 'অতিরিক্ত আলো, ফ্ল্যাশ বা ছায়ার কারণে ' + targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
       }
       if (issueCode === 'cropped') {
-        return targetLabel + ' ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে';
+        return targetLabel + ' ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে (পুরো কার্ড ফ্রেমে রেখে ছবি দিন)';
       }
       if (targetLabel === 'ঠিকানা' && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
-        return 'এই একটি ছবিতে পেছনের ঠিকানা স্পষ্টভাবে দেখা যায়নি';
+        return 'এই এক ছবিতে পেছনের ঠিকানা পাওয়া যায়নি — ঠিকানার জন্য অনুগ্রহ করে পেছনের অংশের ছবি দিন';
       }
       return targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
     };
@@ -1367,9 +1391,11 @@ async function handleNidScanFiles(slot, fileList, fields) {
       } else if (overallIssue === 'blurry') {
         failMsg = 'স্ক্যান ব্যর্থ: ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় পড়া যায়নি। অনুগ্রহ করে আরও স্পষ্ট ছবি দিন।';
       } else if (overallIssue === 'glare_or_dark') {
-        failMsg = 'স্ক্যান ব্যর্থ: অতিরিক্ত আলো, গ্লেয়ার বা অন্ধকারের কারণে লেখা পড়া যায়নি।';
+        failMsg = 'স্ক্যান ব্যর্থ: অতিরিক্ত আলো, ফ্ল্যাশ বা অন্ধকারের কারণে লেখা পড়া যায়নি।';
       } else if (overallIssue === 'cropped') {
         failMsg = 'স্ক্যান ব্যর্থ: এনআইডি কার্ডের অংশ ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে।';
+      } else if (overallIssue === 'back_only' && !hasNameNow && !hasNidNow) {
+        failMsg = 'পেছনের অংশ থেকে ঠিকানা পড়া যায়নি। অনুগ্রহ করে স্পষ্ট ছবি দিন অথবা সামনের অংশও যোগ করুন।';
       } else {
         failMsg =
           'স্ক্যান ব্যর্থ: এনআইডি কার্ডের লেখা স্পষ্টভাবে পড়া যায়নি। অনুগ্রহ করে স্পষ্ট ছবি দিন অথবা হাতে লিখুন।';
@@ -1378,25 +1404,31 @@ async function handleNidScanFiles(slot, fileList, fields) {
       return;
     }
 
-    const missingFrontLabels = [];
-    if (!nameFilled) missingFrontLabels.push('নাম');
-    if (!nidFilled) missingFrontLabels.push('এনআইডি নম্বর');
-
-    if (missingFrontLabels.length === 0 && addressFilled) {
-      setIdCardNidStatus(slot, 'success', 'AI স্ক্যান সম্পন্ন: নাম, এনআইডি নম্বর এবং ঠিকানা সফলভাবে লোড হয়েছে।');
+    if (hasNameNow && hasNidNow && hasAddressNow) {
+      setIdCardNidStatus(
+        slot,
+        'success',
+        'AI স্ক্যান সম্পন্ন: নাম, এনআইডি নম্বর এবং ঠিকানা সফলভাবে লোড হয়েছে (' +
+          filledLabels.join(', ') +
+          ')।'
+      );
       return;
     }
+
+    const missingFrontLabels = [];
+    if (!hasNameNow) missingFrontLabels.push('নাম');
+    if (!hasNidNow) missingFrontLabels.push('এনআইডি নম্বর');
 
     const skipNotes = [];
     if (missingFrontLabels.length > 0) {
       const frontTarget = missingFrontLabels.join(' ও ');
       skipNotes.push(
-        frontTarget + ' স্ক্যান করা যায়নি: ' + describeIssueBangla(frontIssue, frontTarget, files.length)
+        frontTarget + ' বাকি আছে: ' + describeIssueBangla(frontIssue, frontTarget, files.length)
       );
     }
-    if (!addressFilled) {
+    if (!hasAddressNow) {
       skipNotes.push(
-        'ঠিকানা স্ক্যান করা যায়নি: ' + describeIssueBangla(addressIssue, 'ঠিকানা', files.length)
+        'ঠিকানা বাকি আছে: ' + describeIssueBangla(addressIssue, 'ঠিকানা', files.length)
       );
     }
 
@@ -2028,11 +2060,11 @@ function applyPreviewEligibilityUI(eligibility, rec) {
       els.previewDesc.textContent = 'Active Provident Fund record confirmed for this employee.';
     }
     if (els.pfMemberBannerText) {
-      const clockText = rec && rec.clock ? rec.clock : state.currentClock;
+      const nameText = String((rec && rec.name) || '').trim() || 'Employee';
       els.pfMemberBannerText.textContent =
-        'Clock Number "' +
-        clockText +
-        '" is already an active Provident Fund member. No Provident Fund inclusion application is required.';
+        'Dear ' +
+        nameText +
+        ', you are already an active Provident Fund member. No Provident Fund inclusion application is required.';
     }
     showElement(els.pfMemberBanner);
     hideElement(els.duplicateWarning);
@@ -2079,16 +2111,6 @@ function applyPreviewEligibilityUI(eligibility, rec) {
   }
 }
 
-function openIdCardFromPreview() {
-  const clock = toEnglishNumeric((state.currentRecord && state.currentRecord.clock) || state.currentClock || '');
-  if (clock && els.idcardClock1Input) {
-    els.idcardClock1Input.value = clock;
-  }
-  navigateToHash('#tools-id-card');
-  if (els.idcardClock1Input) {
-    els.idcardClock1Input.focus();
-  }
-}
 
 function renderPreview(data) {
   const rec = data.record;
@@ -2117,13 +2139,14 @@ function resolveClientEligibility(data, rec) {
     state.pfActivatedLoaded && state.pfActivatedSet.has(String(rec.clock || '').trim());
 
   if (data.eligibilityStatus === 'ALREADY_PF_MEMBER' || data.isPfMember || isClientPfMember) {
+    const memberName = String((rec && rec.name) || '').trim() || 'Employee';
     return {
       canSubmit: false,
       isPfMember: true,
       bannerClass: 'status-info',
       message:
         data.eligibilityMessage ||
-        'This employee (Clock Number "' + rec.clock + '") is already a Provident Fund member.'
+        'Dear ' + memberName + ', you are already an active Provident Fund member.'
     };
   }
 

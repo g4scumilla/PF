@@ -114,7 +114,7 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-const NID_SCAN_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+const NID_SCAN_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
 
 const UNREADABLE_VALUE_RE =
   /^(n\/a|na|none|null|unknown|not visible|not available|not found|not clear|unclear|unreadable|illegible|blurry|front side|unable|cannot|missing|-+|—|নাই|নেই|পাওয়া যায়নি|পাওয়া যায়নি|দেখা যাচ্ছে না|বোঝা যাচ্ছে না|অস্পষ্ট|উল্লেখ নেই|নেই।|অজানা|তথ্য নেই|প্রযোজ্য নয়|প্রযোজ্য নয়|খালি|ফাঁকা|অনির্দিষ্ট)$/iu;
@@ -237,28 +237,43 @@ async function runNidExtraction(
             ...imageParts,
             {
               text:
-                'Read the provided Bangladesh National ID (NID) card image(s) strictly pixel-by-pixel. ' +
-                'Extract ONLY these fields in Bangla and report any readability issue:\n' +
-                '1. name: Cardholder full name in Bangla script (নাম). Never return English name, father name, or mother name.\n' +
-                '2. nid: National ID Card number in Bangla digits (০-৯) only, no spaces or labels.\n' +
-                '3. addressReadable: true ONLY if the permanent address (ঠিকানা) on the back of the NID card is visible in the image AND clearly legible word-for-word; false if only the front side is shown, or if the back side is blurry, dark, glared, cut off, or uncertain.\n' +
-                '4. address: If addressReadable is true, copy the exact printed permanent address in Bangla (ঠিকানা) from the back of the card without the leading word "ঠিকানা:". If addressReadable is false or uncertain, return "".\n' +
-                '5. frontIssue: One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable".\n' +
-                '6. addressIssue: One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable".\n' +
-                '7. reason: Short 1-sentence plain-English reason ONLY if any field could not be read (e.g. "Back-side address text is too blurry to read clearly." or "Only front side uploaded; back-side address is missing."). Return "" if all fields are clear.\n' +
-                'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh address.'
+                'Inspect the provided Bangladesh National ID (NID) card image(s) carefully, strictly pixel-by-pixel.\n' +
+                'STEP 1 — LAYOUT & ORIENTATION CHECK:\n' +
+                '- First check if a SINGLE image/page contains BOTH the front side AND the back side of the NID card (for example, an A4 photocopy, PDF printout, collage, or photo showing front and back side-by-side or top-and-bottom).\n' +
+                '- Also support 2 separate images (front + back) or a single-sided photo (front-only or back-only).\n' +
+                '- Support both Smart NID cards and older laminated paper NID cards, even if rotated 90/180 degrees.\n' +
+                '- Set "frontPresent" = true if the NID front side (photo, নাম, Name, Date of Birth, ID NO/NID No) is visible anywhere in the image(s).\n' +
+                '- Set "backPresent" = true if the NID back side (ঠিকানা / Address, barcode/MRZ, Blood Group, প্রদানের তারিখ) is visible anywhere in the image(s).\n\n' +
+                'STEP 2 — FIELD EXTRACTION (BANGALORE/BANGLA OCR, NO GUESSING):\n' +
+                '1. "name": Cardholder full name in Bangla script (নাম) from the front side. Never return English name, father name (পিতা), mother name (মাতা), or spouse name (স্বামী/স্ত্রী), and omit the "নাম:" prefix.\n' +
+                '2. "nid": National ID Card number (10, 13, or 17 digits) in Bangla digits (০-৯) only, with no spaces, hyphens, or labels.\n' +
+                '3. "addressReadable": true ONLY if the permanent address (ঠিকানা) on the back side is visibly present in the image(s) AND clearly legible word-for-word; false if the back side is missing (front-only) or if the address text is blurry, tiny, dark, glared, cut off, or uncertain.\n' +
+                '4. "address": If addressReadable is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (include বাসা/হোল্ডিং, গ্রাম/রাস্তা, ডাকঘর, উপজেলা/থানা, জেলা as printed), without the leading label "ঠিকানা:" or "স্থায়ী ঠিকানা:" and without Blood Group, Issue Date, or MRZ text. If addressReadable is false or uncertain, return "".\n' +
+                '5. "bloodGroup": Standard blood group (e.g. "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-") ONLY if clearly printed on the NID card (usually on the back side); otherwise "".\n\n' +
+                'STEP 3 — ISSUE REPORTING FOR USER GUIDANCE:\n' +
+                '6. "frontIssue": One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if both name and nid are clearly extracted. If only the back side was uploaded ("backPresent"=true, "frontPresent"=false), set "back_only".\n' +
+                '7. "addressIssue": One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if address is clearly extracted. If only the front side was uploaded ("frontPresent"=true, "backPresent"=false), set "front_only".\n' +
+                '8. "reason": Short 1-sentence plain-English reason ONLY if any part could not be read (e.g. "Only front side visible; please provide the back side for address." or "Back-side address text is too blurry to read clearly."). Return "" if name, nid, and address are all clear.\n' +
+                'CRITICAL ANTI-HALLUCINATION RULE: NEVER guess, invent, autocomplete, or generate any random/example Bangladesh name, NID number, or address.'
             }
           ]
         },
         config: {
-          temperature: 0,
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction:
-            'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Always return clean JSON strictly following the schema. Only copy characters clearly legible in the image(s). NEVER invent or guess an address. If the address is not visibly clear, set addressReadable=false, address="", and explain why in addressIssue and reason.',
+            'You are a strict, literal OCR extractor for Bangladesh National ID (NID) cards. Always first check whether one single page/image already contains both the front and back sides of the NID before concluding a side is missing. Return clean JSON strictly following the schema. Only copy characters clearly legible in the image(s). NEVER invent or guess an address. If a side is missing or unreadable, return "" for missing fields and report the exact issue code.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
             properties: {
+              frontPresent: {
+                type: Type.BOOLEAN,
+                description: 'true if the front side of the Bangladesh NID card appears anywhere in the image(s).'
+              },
+              backPresent: {
+                type: Type.BOOLEAN,
+                description: 'true if the back side of the Bangladesh NID card appears anywhere in the image(s).'
+              },
               name: {
                 type: Type.STRING,
                 description: 'Cardholder full name in Bangla script, or empty string "" if not visible.'
@@ -277,6 +292,11 @@ async function runNidExtraction(
                 description:
                   'Exact full address in Bangla without prefix ঠিকানা:, or empty string "" if addressReadable is false or not clearly legible.'
               },
+              bloodGroup: {
+                type: Type.STRING,
+                description:
+                  'Standard blood group like A+, B+, O+, AB+ if clearly printed on the NID card, or "" if not visible.'
+              },
               frontIssue: {
                 type: Type.STRING,
                 description:
@@ -293,7 +313,18 @@ async function runNidExtraction(
                   'Short 1-sentence plain-English reason if any field could not be extracted, or "" if all fields succeeded.'
               }
             },
-            required: ['name', 'nid', 'addressReadable', 'address', 'frontIssue', 'addressIssue', 'reason']
+            required: [
+              'frontPresent',
+              'backPresent',
+              'name',
+              'nid',
+              'addressReadable',
+              'address',
+              'bloodGroup',
+              'frontIssue',
+              'addressIssue',
+              'reason'
+            ]
           }
         }
       });
@@ -354,6 +385,12 @@ async function startServer() {
         name?: string;
         nid?: string;
         address?: string;
+        bloodGroup?: unknown;
+        blood_group?: unknown;
+        frontPresent?: unknown;
+        front_present?: unknown;
+        backPresent?: unknown;
+        back_present?: unknown;
         addressReadable?: unknown;
         address_readable?: unknown;
         frontIssue?: unknown;
@@ -370,12 +407,12 @@ async function startServer() {
             {
               role: 'system',
               content:
-                'You are a strict literal NID card OCR extractor for Bangladesh. Return JSON with name, nid, address_readable, address, front_issue, address_issue, and reason. If address is not clearly legible, set address_readable=false, address="", and specify address_issue and reason. Never invent an address.'
+                'You are a strict literal NID card OCR extractor for Bangladesh. First check whether a single image/page contains both front and back sides. Return JSON with front_present, back_present, name, nid, address_readable, address, blood_group, front_issue, address_issue, and reason. If only front is visible, set address_issue="front_only". If only back is visible, set front_issue="back_only". Never invent an address.'
             },
             {
               role: 'user',
               content:
-                'Extract name (নাম), nid (জাতীয় পরিচয়পত্র নং), address_readable (boolean), address (ঠিকানা), front_issue, address_issue, and reason from this NID card. Return valid JSON only.'
+                'Extract front_present, back_present, name (নাম), nid (জাতীয় পরিচয়পত্র নং), address_readable (boolean), address (ঠিকানা), blood_group, front_issue, address_issue, and reason from this NID card. Return valid JSON only.'
             }
           ],
           image: imageBase64,
@@ -409,19 +446,36 @@ async function startServer() {
       const addressUnreadable =
         isExplicitFalse(parsedData.addressReadable) || isExplicitFalse(parsedData.address_readable);
       const cleanedAddress = addressUnreadable ? '' : cleanBanglaAddress(parsedData.address, cleanedName);
+      const cleanedBloodGroup = normalizeBloodGroup(parsedData.bloodGroup ?? parsedData.blood_group);
 
-      const rawFrontIssue = normalizeIssueCode(parsedData.frontIssue ?? parsedData.front_issue, 'unreadable');
+      const frontPresentExplicitFalse =
+        isExplicitFalse(parsedData.frontPresent) || isExplicitFalse(parsedData.front_present);
+      const backPresentExplicitFalse =
+        isExplicitFalse(parsedData.backPresent) || isExplicitFalse(parsedData.back_present);
+
+      const rawFrontIssue = normalizeIssueCode(
+        parsedData.frontIssue ?? parsedData.front_issue,
+        frontPresentExplicitFalse ? 'back_only' : 'unreadable'
+      );
       const rawAddressIssue = normalizeIssueCode(
         parsedData.addressIssue ?? parsedData.address_issue,
-        'unreadable'
+        backPresentExplicitFalse ? 'front_only' : 'unreadable'
       );
 
       const frontStatus: FieldIssueCode =
-        cleanedName && cleanedNid ? 'ok' : rawFrontIssue === 'ok' ? 'unreadable' : rawFrontIssue;
+        cleanedName && cleanedNid
+          ? 'ok'
+          : rawFrontIssue === 'ok'
+            ? frontPresentExplicitFalse
+              ? 'back_only'
+              : 'unreadable'
+            : rawFrontIssue;
       const addressStatus: FieldIssueCode = cleanedAddress
         ? 'ok'
         : rawAddressIssue === 'ok'
-          ? 'unreadable'
+          ? backPresentExplicitFalse
+            ? 'front_only'
+            : 'unreadable'
           : rawAddressIssue;
 
       return res.json({
@@ -429,9 +483,12 @@ async function startServer() {
         data: {
           name: cleanedName,
           nid: cleanedNid,
-          address: cleanedAddress
+          address: cleanedAddress,
+          bloodGroup: cleanedBloodGroup
         },
         diagnostics: {
+          frontPresent: !frontPresentExplicitFalse || Boolean(cleanedName || cleanedNid),
+          backPresent: !backPresentExplicitFalse || Boolean(cleanedAddress || cleanedBloodGroup),
           addressStatus,
           frontStatus,
           reason: sanitizeReason(parsedData.reason)
