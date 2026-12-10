@@ -78,6 +78,17 @@ function normalizeNidNumber(raw: unknown): string {
   return digitsOnly || banglaConverted;
 }
 
+const CANONICAL_BLOOD_GROUP_MAP: Record<string, string> = {
+  'A+': 'এ পজিটিভ',
+  'A-': 'এ নেগেটিভ',
+  'B+': 'বি পজিটিভ',
+  'B-': 'বি নেগেটিভ',
+  'O+': 'ও পজিটিভ',
+  'O-': 'ও নেগেটিভ',
+  'AB+': 'এবি পজিটিভ',
+  'AB-': 'এবি নেগেটিভ'
+};
+
 function normalizeBloodGroup(raw: unknown): string {
   const str = String(raw || '').trim();
   if (!str) return '';
@@ -93,6 +104,45 @@ function normalizeBloodGroup(raw: unknown): string {
   if (BLOOD_GROUP_BANGLA_MAP[signMatch]) {
     return BLOOD_GROUP_BANGLA_MAP[signMatch];
   }
+
+  // Strip common labels, brackets, and OCR noise around blood groups
+  let cleaned = str
+    .replace(/(?:blood\s*group|blood|group|rh|রক্তের\s*গ্রুপ|ব্লাড\s*গ্রুপ|গ্রুপ)/giu, ' ')
+    .replace(/[()[\]{}:ঃ.,/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return '';
+
+  // Bangla pattern match (check এবি before এ and বি)
+  const bnMatch = cleaned.match(
+    /(এবি|এ|বি|ও)\s*(পজিটিভ|পজেটিভ|পিজিটিভ|পসিটিভ|\+|নেগেটিভ|নেগেটীভ|নেগেটিব|-)/u
+  );
+  if (bnMatch) {
+    const groupMap: Record<string, string> = { এবি: 'AB', এ: 'A', বি: 'B', ও: 'O' };
+    const abo = groupMap[bnMatch[1]];
+    const rh = /(\+|পজি|পজে|পিজি|পসি)/u.test(bnMatch[2]) ? '+' : '-';
+    return CANONICAL_BLOOD_GROUP_MAP[abo + rh] || '';
+  }
+
+  // English OCR normalization (0+ -> O+, +ve / POS -> +, -ve / NEG -> -)
+  const en = cleaned
+    .toUpperCase()
+    .replace(/\bPOSITIVE\b|\bPOS\b|\+\s*VE\b|VE\s*\+/g, '+')
+    .replace(/\bNEGATIVE\b|\bNEG\b|-\s*VE\b|VE\s*-/g, '-')
+    .replace(/(?:^|\s)0(?=\s*[+-])/g, ' O')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const enMatch =
+    en.match(/(?:^|[^A-Z])(AB|A|B|O)\s*([+-])/) ||
+    en.match(/([+-])\s*(AB|A|B|O)(?:[^A-Z]|$)/);
+  if (enMatch) {
+    const abo = enMatch[1] === '+' || enMatch[1] === '-' ? enMatch[2] : enMatch[1];
+    const rh = enMatch[1] === '+' || enMatch[1] === '-' ? enMatch[1] : enMatch[2];
+    return CANONICAL_BLOOD_GROUP_MAP[abo + rh] || '';
+  }
+
   return '';
 }
 
@@ -244,12 +294,12 @@ async function runNidExtraction(
                 '- Support both Smart NID cards and older laminated paper NID cards, even if rotated 90/180 degrees.\n' +
                 '- Set "frontPresent" = true if the NID front side (photo, নাম, Name, Date of Birth, ID NO/NID No) is visible anywhere in the image(s).\n' +
                 '- Set "backPresent" = true if the NID back side (ঠিকানা / Address, barcode/MRZ, Blood Group, প্রদানের তারিখ) is visible anywhere in the image(s).\n\n' +
-                'STEP 2 — FIELD EXTRACTION (BANGALORE/BANGLA OCR, NO GUESSING):\n' +
+                'STEP 2 — FIELD EXTRACTION (BANGLA OCR, NO GUESSING):\n' +
                 '1. "name": Cardholder full name in Bangla script (নাম) from the front side. Never return English name, father name (পিতা), mother name (মাতা), or spouse name (স্বামী/স্ত্রী), and omit the "নাম:" prefix.\n' +
                 '2. "nid": National ID Card number (10, 13, or 17 digits) in Bangla digits (০-৯) only, with no spaces, hyphens, or labels.\n' +
                 '3. "addressReadable": true ONLY if the permanent address (ঠিকানা) on the back side is visibly present in the image(s) AND clearly legible word-for-word; false if the back side is missing (front-only) or if the address text is blurry, tiny, dark, glared, cut off, or uncertain.\n' +
                 '4. "address": If addressReadable is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (include বাসা/হোল্ডিং, গ্রাম/রাস্তা, ডাকঘর, উপজেলা/থানা, জেলা as printed), without the leading label "ঠিকানা:" or "স্থায়ী ঠিকানা:" and without Blood Group, Issue Date, or MRZ text. If addressReadable is false or uncertain, return "".\n' +
-                '5. "bloodGroup": Standard blood group (e.g. "A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-") ONLY if clearly printed on the NID card (usually on the back side); otherwise "".\n\n' +
+                '5. "bloodGroup": Standard blood group ("A+", "A-", "B+", "B-", "O+", "O-", "AB+", or "AB-") ONLY if clearly printed and legible on the NID card (e.g., under "Blood Group:" on the back side in English or Bangla); otherwise "". Never guess.\n\n' +
                 'STEP 3 — ISSUE REPORTING FOR USER GUIDANCE:\n' +
                 '6. "frontIssue": One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if both name and nid are clearly extracted. If only the back side was uploaded ("backPresent"=true, "frontPresent"=false), set "back_only".\n' +
                 '7. "addressIssue": One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if address is clearly extracted. If only the front side was uploaded ("frontPresent"=true, "backPresent"=false), set "front_only".\n' +

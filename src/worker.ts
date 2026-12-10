@@ -122,7 +122,7 @@ const NID_EXTRACTION_PROMPT =
   '2. "nid": National ID Card number (10, 13, or 17 digits) in Bangla digits (০-৯) only, no spaces or labels. If unreadable, return "".\n' +
   '3. "address_readable": Boolean (true or false). Set true ONLY if the permanent address (ঠিকানা) on the back side is visibly present AND clearly legible word-for-word; false if back side is missing or text is blurry, tiny, dark, glared, cropped, or uncertain.\n' +
   '4. "address": If "address_readable" is true, copy the exact printed permanent address in Bangla from under "ঠিকানা" (without the leading word "ঠিকানা:" and without Blood Group or Issue Date). Otherwise return "".\n' +
-  '5. "blood_group": Standard blood group ("A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-") ONLY if clearly printed on the NID card; otherwise "".\n\n' +
+  '5. "blood_group": Standard blood group ("A+", "A-", "B+", "B-", "O+", "O-", "AB+", or "AB-") ONLY if clearly printed and legible on the NID card (e.g., under "Blood Group:" on the back side in English or Bangla); otherwise "". Never guess.\n\n' +
   'STEP 3 — ISSUE DIAGNOSTICS:\n' +
   '6. "front_issue": One of "none", "back_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if both name and nid are read; set "back_only" if only the back side was provided.\n' +
   '7. "address_issue": One of "none", "front_only", "blurry", "glare_or_dark", "cropped", "not_nid", "unreadable". Set "none" if address is read; set "front_only" if only the front side was provided.\n' +
@@ -153,6 +153,17 @@ function normalizeNidNumber(raw: unknown): string {
   return digitsOnly || banglaConverted;
 }
 
+const CANONICAL_BLOOD_GROUP_MAP: Record<string, string> = {
+  'A+': 'এ পজিটিভ',
+  'A-': 'এ নেগেটিভ',
+  'B+': 'বি পজিটিভ',
+  'B-': 'বি নেগেটিভ',
+  'O+': 'ও পজিটিভ',
+  'O-': 'ও নেগেটিভ',
+  'AB+': 'এবি পজিটিভ',
+  'AB-': 'এবি নেগেটিভ'
+};
+
 function normalizeBloodGroup(raw: unknown): string {
   const str = String(raw || '').trim();
   if (!str) return '';
@@ -162,6 +173,42 @@ function normalizeBloodGroup(raw: unknown): string {
   if (BLOOD_GROUP_BANGLA_MAP[compact]) return BLOOD_GROUP_BANGLA_MAP[compact];
   const signMatch = str.replace(/\s+/g, '');
   if (BLOOD_GROUP_BANGLA_MAP[signMatch]) return BLOOD_GROUP_BANGLA_MAP[signMatch];
+
+  const cleaned = str
+    .replace(/(?:blood\s*group|blood|group|rh|রক্তের\s*গ্রুপ|ব্লাড\s*গ্রুপ|গ্রুপ)/giu, ' ')
+    .replace(/[()[\]{}:ঃ.,/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return '';
+
+  const bnMatch = cleaned.match(
+    /(এবি|এ|বি|ও)\s*(পজিটিভ|পজেটিভ|পিজিটিভ|পসিটিভ|\+|নেগেটিভ|নেগেটীভ|নেগেটিব|-)/u
+  );
+  if (bnMatch) {
+    const groupMap: Record<string, string> = { এবি: 'AB', এ: 'A', বি: 'B', ও: 'O' };
+    const abo = groupMap[bnMatch[1]];
+    const rh = /(\+|পজি|পজে|পিজি|পসি)/u.test(bnMatch[2]) ? '+' : '-';
+    return CANONICAL_BLOOD_GROUP_MAP[abo + rh] || '';
+  }
+
+  const en = cleaned
+    .toUpperCase()
+    .replace(/\bPOSITIVE\b|\bPOS\b|\+\s*VE\b|VE\s*\+/g, '+')
+    .replace(/\bNEGATIVE\b|\bNEG\b|-\s*VE\b|VE\s*-/g, '-')
+    .replace(/(?:^|\s)0(?=\s*[+-])/g, ' O')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const enMatch =
+    en.match(/(?:^|[^A-Z])(AB|A|B|O)\s*([+-])/) ||
+    en.match(/([+-])\s*(AB|A|B|O)(?:[^A-Z]|$)/);
+  if (enMatch) {
+    const abo = enMatch[1] === '+' || enMatch[1] === '-' ? enMatch[2] : enMatch[1];
+    const rh = enMatch[1] === '+' || enMatch[1] === '-' ? enMatch[1] : enMatch[2];
+    return CANONICAL_BLOOD_GROUP_MAP[abo + rh] || '';
+  }
+
   return '';
 }
 

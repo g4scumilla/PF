@@ -979,11 +979,11 @@ body[data-stage="tools"] .portal-grid {
 .idcard-nid-scan-bar {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   background: var(--bg-surface);
   border: 1.5px solid var(--accent-emerald-border);
   border-radius: 12px;
-  padding: 9px 10px;
+  padding: 8px 10px;
   margin-bottom: 9px;
 }
 
@@ -1017,12 +1017,56 @@ body[data-stage="tools"] .portal-grid {
   color: var(--text-muted);
 }
 
-.idcard-nid-scan-tip {
+.idcard-nid-scan-tips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: linear-gradient(
+    135deg,
+    var(--accent-emerald-soft) 0%,
+    var(--bg-subtle) 58%,
+    var(--accent-teal-soft) 100%
+  );
+  border: 1px solid var(--accent-emerald-border);
+  border-left: 3px solid var(--accent-emerald);
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.06);
+}
+
+.idcard-nid-tip-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--accent-emerald-border);
+  color: var(--accent-emerald);
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.1);
+  flex-shrink: 0;
+}
+
+.idcard-nid-tip-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--accent-emerald);
+  flex-shrink: 0;
+}
+
+.idcard-nid-tip-text {
   margin: 0;
-  font-size: 0.69rem;
+  font-size: 0.665rem;
   font-weight: 600;
   line-height: 1.32;
+  letter-spacing: -0.005em;
   color: var(--text-secondary);
+}
+
+.idcard-nid-tip-accent {
+  font-weight: 700;
+  color: var(--accent-emerald-deep);
 }
 
 .idcard-nid-scan-actions {
@@ -1147,6 +1191,130 @@ body[data-stage="tools"] .portal-grid {
   padding: 6px 9px;
   font-size: 0.84rem;
   background-color: var(--bg-surface);
+}
+
+.idcard-phone-input-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.idcard-phone-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 7px;
+}
+
+.idcard-contact-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--accent-emerald-border);
+  background-color: var(--accent-emerald-soft);
+  color: var(--accent-emerald-deep);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms ease;
+}
+
+.idcard-contact-pick-btn:hover {
+  background-color: #d1fae5;
+  border-color: var(--accent-emerald);
+}
+
+.idcard-contact-pick-btn:active {
+  transform: scale(0.97);
+}
+
+.idcard-contact-pick-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .idcard-contact-pick-btn {
+    width: 38px;
+    padding: 0;
+  }
+
+  .idcard-contact-pick-label {
+    display: none;
+  }
+
+  .idcard-phone-input {
+    padding-left: 7px;
+    padding-right: 6px;
+    font-size: 0.8rem;
+  }
+}
+
+.idcard-phone-contact-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 3px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.32;
+}
+
+.idcard-phone-contact-picker.is-success {
+  border-color: #86efac;
+  background-color: var(--success-bg);
+  color: var(--success-text);
+}
+
+.idcard-phone-contact-picker.is-info {
+  border-color: var(--accent-emerald-border);
+  background-color: var(--accent-emerald-soft);
+  color: var(--accent-emerald-deep);
+}
+
+.idcard-phone-contact-title {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.idcard-phone-contact-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.idcard-contact-choice-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1.5px solid var(--accent-emerald-border);
+  background-color: var(--bg-surface);
+  color: var(--accent-emerald-deep);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.idcard-contact-choice-btn:hover {
+  border-color: var(--accent-emerald);
+  background-color: var(--accent-emerald-soft);
 }
 
 .idcard-edit-textarea {
@@ -2240,49 +2408,46 @@ html.dark .hero-emblem-card {
 .pf-member-banner {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 0 0 12px;
-  padding: 13px 14px;
-  border-radius: 15px;
-  border: 2px solid #10b981;
-  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  gap: 11px;
+  margin: 0 0 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1.5px solid #34d399;
+  background: linear-gradient(135deg, #f0fdf8 0%, #dcfce7 55%, #d1fae5 100%);
   color: #064e3b;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 3px 0 #059669,
-    0 8px 18px -6px rgba(6, 78, 59, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 16px -6px rgba(5, 150, 105, 0.25);
 }
 
 html.dark .pf-member-banner {
-  border-color: #34d399;
-  background: linear-gradient(135deg, rgba(6, 95, 70, 0.58) 0%, rgba(4, 120, 87, 0.36) 100%);
+  border-color: rgba(52, 211, 153, 0.55);
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.65) 0%, rgba(5, 150, 105, 0.26) 100%);
   color: #ecfdf5;
   box-shadow:
-    inset 0 1px 0 rgba(167, 243, 208, 0.16),
-    0 3px 0 #047857,
+    inset 0 1px 0 rgba(167, 243, 208, 0.14),
     0 8px 18px -6px rgba(0, 0, 0, 0.5);
 }
 
 .pf-member-icon-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.45);
-  background: linear-gradient(145deg, #10b981 0%, #059669 55%, #047857 100%);
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: linear-gradient(145deg, #10b981 0%, #059669 60%, #047857 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
-    0 2px 0 #064e3b,
-    0 5px 10px -2px rgba(6, 78, 59, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 4px 10px -2px rgba(6, 78, 59, 0.35);
 }
 
 .pf-member-icon-wrap svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 
 .pf-member-copy {
@@ -2294,12 +2459,12 @@ html.dark .pf-member-banner {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 0.98rem;
-  font-weight: 900;
+  gap: 5px;
+  font-size: 0.92rem;
+  font-weight: 800;
   letter-spacing: -0.015em;
   line-height: 1.2;
-  color: #064e3b;
+  color: #065f46;
 }
 
 html.dark .pf-member-title {
@@ -2307,8 +2472,8 @@ html.dark .pf-member-title {
 }
 
 .pf-member-title .inline-icon {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   color: #059669;
   flex-shrink: 0;
 }
@@ -2318,15 +2483,24 @@ html.dark .pf-member-title .inline-icon {
 }
 
 .pf-member-text {
-  margin: 4px 0 0;
-  font-size: 0.83rem;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #065f46;
+  margin: 3px 0 0;
+  font-size: 0.79rem;
+  font-weight: 600;
+  line-height: 1.32;
+  color: #047857;
+}
+
+.pf-member-text strong {
+  font-weight: 800;
+  color: #064e3b;
 }
 
 html.dark .pf-member-text {
   color: #d1fae5;
+}
+
+html.dark .pf-member-text strong {
+  color: #ffffff;
 }
 
 .inline-feedback {
@@ -2366,8 +2540,36 @@ html.dark .pf-member-text {
   gap: 8px;
 }
 
+#preview-section.is-pf-member-view .card-header-row {
+  display: none;
+}
+
 #preview-section.is-pf-member-view .record-grid {
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+#preview-section.is-pf-member-view #item-clock {
+  order: 1;
+}
+
+#preview-section.is-pf-member-view #item-rank {
+  order: 2;
+}
+
+#preview-section.is-pf-member-view #item-name {
+  order: 3;
+  grid-column: span 2;
+}
+
+#preview-section.is-pf-member-view .record-item {
+  min-height: 46px;
+  padding: 7px 10px;
+}
+
+#preview-section.is-pf-member-view .action-bar {
+  margin-top: 10px;
+  padding-top: 9px;
 }
 
 .record-item {

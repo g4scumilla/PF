@@ -466,18 +466,26 @@
                   <div class="idcard-nid-scan-head">
                     <span class="idcard-nid-scan-title">
                       <svg class="inline-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
-                      <span>NID AI Scan</span>
+                      <span>এআই এনআইডি স্ক্যান</span>
                     </span>
-                    <span class="idcard-nid-scan-sub">Name, NID &amp; Address</span>
+                    <span class="idcard-nid-scan-sub">নাম · এনআইডি · ঠিকানা · রক্তের গ্রুপ</span>
                   </div>
-                  <p class="idcard-nid-scan-tip">এক পাতায় দুই পাশ থাকলে ১টি ছবি দিন, অথবা সামনে ও পেছনের আলাদা ছবি দিন (স্পষ্ট ও ফ্ল্যাশ ছাড়া)।</p>
+                  <div class="idcard-nid-scan-tips" aria-label="স্ক্যান নির্দেশনা">
+                    <span class="idcard-nid-tip-badge" aria-hidden="true">
+                      <svg class="idcard-nid-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path>
+                        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+                      </svg>
+                    </span>
+                    <p class="idcard-nid-tip-text">স্বয়ংক্রিয়ভাবে নাম, ঠিকানা ও NID নম্বর যুক্ত করতে আপনার NID কার্ডের ছবি <strong class="idcard-nid-tip-accent">ক্যামেরায় তুলুন</strong> অথবা <strong class="idcard-nid-tip-accent">গ্যালারি থেকে ছবি আপলোড</strong> করুন।</p>
+                  </div>
                   <div class="idcard-nid-scan-actions">
                     <label for="idcard-nid-camera-p1" class="idcard-nid-scan-btn btn-scan-cam" id="idcard-nid-camera-btn-p1">
                       <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                         <circle cx="12" cy="13" r="3"></circle>
                       </svg>
-                      <span>Camera</span>
+                      <span>ক্যামেরা</span>
                     </label>
                     <input id="idcard-nid-camera-p1" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
 
@@ -487,7 +495,7 @@
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                       </svg>
-                      <span>Upload</span>
+                      <span>আপলোড</span>
                     </label>
                     <input id="idcard-nid-upload-p1" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
                   </div>
@@ -513,7 +521,26 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-phone" class="idcard-edit-label">5. ফোন নাম্বার</label>
-                    <input id="idcard-edit-p1-phone" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="01XXXXXXXXX" />
+                    <div class="idcard-phone-input-wrap">
+                      <input id="idcard-edit-p1-phone" type="tel" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="tel" class="text-input idcard-edit-input mono-input idcard-phone-input" placeholder="01XXXXXXXXX" />
+                      <button
+                        type="button"
+                        id="idcard-phone-contact-p1"
+                        class="idcard-contact-pick-btn"
+                        title="ফোনের কন্টাক্টস থেকে নম্বর নিন"
+                        aria-label="ফোনের কন্টাক্টস অ্যাপ থেকে নম্বর নিন"
+                      >
+                        <svg class="idcard-contact-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M16 2v4"></path>
+                          <path d="M8 2v4"></path>
+                          <rect x="4" y="4" width="16" height="17" rx="2.5"></rect>
+                          <circle cx="12" cy="11" r="2.4"></circle>
+                          <path d="M8.5 17c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4"></path>
+                        </svg>
+                        <span class="idcard-contact-pick-label">কন্টাক্ট</span>
+                      </button>
+                    </div>
+                    <div id="idcard-phone-contact-picker-p1" class="idcard-phone-contact-picker hidden" role="status" aria-live="polite"></div>
                   </div>
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p1-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
@@ -561,18 +588,26 @@
                   <div class="idcard-nid-scan-head">
                     <span class="idcard-nid-scan-title">
                       <svg class="inline-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
-                      <span>NID AI Scan</span>
+                      <span>এআই এনআইডি স্ক্যান</span>
                     </span>
-                    <span class="idcard-nid-scan-sub">Name, NID &amp; Address</span>
+                    <span class="idcard-nid-scan-sub">নাম · এনআইডি · ঠিকানা · রক্তের গ্রুপ</span>
                   </div>
-                  <p class="idcard-nid-scan-tip">এক পাতায় দুই পাশ থাকলে ১টি ছবি দিন, অথবা সামনে ও পেছনের আলাদা ছবি দিন (স্পষ্ট ও ফ্ল্যাশ ছাড়া)।</p>
+                  <div class="idcard-nid-scan-tips" aria-label="স্ক্যান নির্দেশনা">
+                    <span class="idcard-nid-tip-badge" aria-hidden="true">
+                      <svg class="idcard-nid-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path>
+                        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+                      </svg>
+                    </span>
+                    <p class="idcard-nid-tip-text">স্বয়ংক্রিয়ভাবে নাম, ঠিকানা ও NID নম্বর যুক্ত করতে আপনার NID কার্ডের ছবি <strong class="idcard-nid-tip-accent">ক্যামেরায় তুলুন</strong> অথবা <strong class="idcard-nid-tip-accent">গ্যালারি থেকে ছবি আপলোড</strong> করুন।</p>
+                  </div>
                   <div class="idcard-nid-scan-actions">
                     <label for="idcard-nid-camera-p2" class="idcard-nid-scan-btn btn-scan-cam" id="idcard-nid-camera-btn-p2">
                       <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                         <circle cx="12" cy="13" r="3"></circle>
                       </svg>
-                      <span>Camera</span>
+                      <span>ক্যামেরা</span>
                     </label>
                     <input id="idcard-nid-camera-p2" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
 
@@ -582,7 +617,7 @@
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                       </svg>
-                      <span>Upload</span>
+                      <span>আপলোড</span>
                     </label>
                     <input id="idcard-nid-upload-p2" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
                   </div>
@@ -608,7 +643,26 @@
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-phone" class="idcard-edit-label">5. ফোন নাম্বার</label>
-                    <input id="idcard-edit-p2-phone" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="01XXXXXXXXX" />
+                    <div class="idcard-phone-input-wrap">
+                      <input id="idcard-edit-p2-phone" type="tel" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="tel" class="text-input idcard-edit-input mono-input idcard-phone-input" placeholder="01XXXXXXXXX" />
+                      <button
+                        type="button"
+                        id="idcard-phone-contact-p2"
+                        class="idcard-contact-pick-btn"
+                        title="ফোনের কন্টাক্টস থেকে নম্বর নিন"
+                        aria-label="ফোনের কন্টাক্টস অ্যাপ থেকে নম্বর নিন"
+                      >
+                        <svg class="idcard-contact-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M16 2v4"></path>
+                          <path d="M8 2v4"></path>
+                          <rect x="4" y="4" width="16" height="17" rx="2.5"></rect>
+                          <circle cx="12" cy="11" r="2.4"></circle>
+                          <path d="M8.5 17c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4"></path>
+                        </svg>
+                        <span class="idcard-contact-pick-label">কন্টাক্ট</span>
+                      </button>
+                    </div>
+                    <div id="idcard-phone-contact-picker-p2" class="idcard-phone-contact-picker hidden" role="status" aria-live="polite"></div>
                   </div>
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p2-address" class="idcard-edit-label">6. স্থায়ী ঠিকানা</label>
@@ -1089,7 +1143,7 @@
             </div>
 
             <dl class="record-grid">
-              <div class="record-item">
+              <div id="item-clock" class="record-item">
                 <span class="record-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M4 9h16"></path>
@@ -1104,7 +1158,7 @@
                 </div>
               </div>
 
-              <div class="record-item">
+              <div id="item-name" class="record-item">
                 <span class="record-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="8" r="4"></circle>
@@ -1117,7 +1171,7 @@
                 </div>
               </div>
 
-              <div class="record-item">
+              <div id="item-rank" class="record-item">
                 <span class="record-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>

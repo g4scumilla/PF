@@ -624,6 +624,17 @@ const CLIENT_BLOOD_GROUP_MAP = {
   'এবি নেগেটীভ': 'এবি নেগেটিভ'
 };
 
+const CLIENT_CANONICAL_BLOOD_MAP = {
+  'A+': 'এ পজিটিভ',
+  'A-': 'এ নেগেটিভ',
+  'B+': 'বি পজিটিভ',
+  'B-': 'বি নেগেটিভ',
+  'O+': 'ও পজিটিভ',
+  'O-': 'ও নেগেটিভ',
+  'AB+': 'এবি পজিটিভ',
+  'AB-': 'এবি নেগেটিভ'
+};
+
 function normalizeBloodGroupToBangla(raw) {
   if (!raw) return '';
   const str = String(raw).trim();
@@ -634,7 +645,43 @@ function normalizeBloodGroupToBangla(raw) {
   if (CLIENT_BLOOD_GROUP_MAP[compact]) return CLIENT_BLOOD_GROUP_MAP[compact];
   const signMatch = str.replace(/\s+/g, '');
   if (CLIENT_BLOOD_GROUP_MAP[signMatch]) return CLIENT_BLOOD_GROUP_MAP[signMatch];
-  return str;
+
+  const cleaned = str
+    .replace(/(?:blood\s*group|blood|group|rh|রক্তের\s*গ্রুপ|ব্লাড\s*গ্রুপ|গ্রুপ)/giu, ' ')
+    .replace(/[()[\]{}:ঃ.,/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return '';
+
+  const bnMatch = cleaned.match(
+    /(এবি|এ|বি|ও)\s*(পজিটিভ|পজেটিভ|পিজিটিভ|পসিটিভ|\+|নেগেটিভ|নেগেটীভ|নেগেটিব|-)/u
+  );
+  if (bnMatch) {
+    const groupMap = { এবি: 'AB', এ: 'A', বি: 'B', ও: 'O' };
+    const abo = groupMap[bnMatch[1]];
+    const rh = /(\+|পজি|পজে|পিজি|পসি)/u.test(bnMatch[2]) ? '+' : '-';
+    return CLIENT_CANONICAL_BLOOD_MAP[abo + rh] || '';
+  }
+
+  const en = cleaned
+    .toUpperCase()
+    .replace(/\bPOSITIVE\b|\bPOS\b|\+\s*VE\b|VE\s*\+/g, '+')
+    .replace(/\bNEGATIVE\b|\bNEG\b|-\s*VE\b|VE\s*-/g, '-')
+    .replace(/(?:^|\s)0(?=\s*[+-])/g, ' O')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const enMatch =
+    en.match(/(?:^|[^A-Z])(AB|A|B|O)\s*([+-])/) ||
+    en.match(/([+-])\s*(AB|A|B|O)(?:[^A-Z]|$)/);
+  if (enMatch) {
+    const abo = enMatch[1] === '+' || enMatch[1] === '-' ? enMatch[2] : enMatch[1];
+    const rh = enMatch[1] === '+' || enMatch[1] === '-' ? enMatch[1] : enMatch[2];
+    return CLIENT_CANONICAL_BLOOD_MAP[abo + rh] || '';
+  }
+
+  return '';
 }
 
 const RANK_BANGLA_MAP = {
@@ -710,6 +757,19 @@ function toEnglishNumeric(value) {
   return String(value || '')
     .replace(/[০-৯]/g, (d) => String(BANGLA_DIGITS.indexOf(d)))
     .replace(/[^0-9]/g, '');
+}
+
+function normalizeBangladeshiPhone(value) {
+  let digits = toEnglishNumeric(value);
+  if (!digits) return '';
+  if (digits.startsWith('008801') && digits.length === 15) {
+    digits = '0' + digits.slice(5);
+  } else if (digits.startsWith('8801') && digits.length === 13) {
+    digits = '0' + digits.slice(3);
+  } else if (digits.startsWith('88001') && digits.length === 14) {
+    digits = digits.slice(3);
+  }
+  return digits;
 }
 
 function formatDateToBanglaIdFormat(cellOrValue) {
@@ -1234,12 +1294,12 @@ async function handleNidScanFiles(slot, fileList, fields) {
       if (!resp.ok || !json || !json.ok) {
         if ((isPureStaticHost || isWorkersDomain) && (resp.status === 404 || resp.status === 405) && (!json || !json.error)) {
           throw new Error(
-            'স্ট্যাটিক হোস্টিংয়ে AI এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
+            'স্ট্যাটিক হোস্টিংয়ে এআই এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
           );
         }
         throw new Error(
           (json && json.error) ||
-            'এনআইডি কার্ড স্ক্যান করা যায়নি (HTTP ' + toBanglaDigits(resp.status) + ')। অনুগ্রহ করে হাতে লিখুন।'
+            'এনআইডি কার্ড স্ক্যান করা যায়নি (কোড ' + toBanglaDigits(resp.status) + ')। অনুগ্রহ করে হাতে লিখুন।'
         );
       }
 
@@ -1248,7 +1308,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
     } catch (fetchErr) {
       if (isPureStaticHost && fetchErr && fetchErr.name === 'TypeError') {
         throw new Error(
-          'স্ট্যাটিক হোস্টিংয়ে AI এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
+          'স্ট্যাটিক হোস্টিংয়ে এআই এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
         );
       }
       throw fetchErr;
@@ -1340,6 +1400,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
         );
         if (hasOption) {
           fields.blood.input.value = bnBlood;
+          fields.blood.input.dispatchEvent(new Event('change', { bubbles: true }));
           filledLabels.push('রক্তের গ্রুপ');
         }
       }
@@ -1356,29 +1417,35 @@ async function handleNidScanFiles(slot, fileList, fields) {
     const hasNidNow = Boolean(fields.nid && fields.nid.input && fields.nid.input.value.trim());
     const hasAddressNow = Boolean(fields.address && fields.address.input && fields.address.input.value.trim());
 
+    const formatBanglaList = (items) => {
+      if (!items || items.length === 0) return '';
+      if (items.length === 1) return items[0];
+      return items.slice(0, -1).join(', ') + ' ও ' + items[items.length - 1];
+    };
+
     const describeIssueBangla = (issueCode, targetLabel, imageCount) => {
       if (issueCode === 'not_nid') {
-        return 'ছবিটি বাংলাদেশের সঠিক এনআইডি কার্ড বলে মনে হচ্ছে না';
+        return 'ছবিটি বাংলাদেশের বৈধ এনআইডি কার্ড বলে মনে হচ্ছে না';
       }
       if (issueCode === 'front_only' || (!backPresent && targetLabel === 'ঠিকানা')) {
         return imageCount === 1
-          ? 'এই ছবিতে কেবল সামনের অংশ দেখা যাচ্ছে — ঠিকানার জন্য অনুগ্রহ করে এনআইডির পেছনের অংশের ছবি তুলুন বা আপলোড করুন'
+          ? 'ঠিকানার জন্য এনআইডির পেছনের অংশের ছবি দিন'
           : 'পেছনের অংশের স্পষ্ট ছবি পাওয়া যায়নি';
       }
       if (issueCode === 'back_only' || (!frontPresent && targetLabel !== 'ঠিকানা')) {
-        return 'এই ছবিতে কেবল পেছনের অংশ দেখা যাচ্ছে — নাম ও এনআইডির জন্য অনুগ্রহ করে এনআইডির সামনের অংশের ছবি তুলুন বা আপলোড করুন';
+        return targetLabel + '-এর জন্য এনআইডির সামনের অংশের ছবি দিন';
       }
       if (issueCode === 'blurry') {
-        return 'ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় ' + targetLabel + ' পড়া যায়নি (স্পষ্ট আলোতে আবার ছবি দিন)';
+        return targetLabel + ' পড়া যায়নি (ছবি অস্পষ্ট — স্পষ্ট আলোতে আবার দিন)';
       }
       if (issueCode === 'glare_or_dark') {
-        return 'অতিরিক্ত আলো, ফ্ল্যাশ বা ছায়ার কারণে ' + targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
+        return targetLabel + ' পড়া যায়নি (অতিরিক্ত আলো বা ছায়া পড়েছে)';
       }
       if (issueCode === 'cropped') {
-        return targetLabel + ' ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে (পুরো কার্ড ফ্রেমে রেখে ছবি দিন)';
+        return targetLabel + ' পড়া যায়নি (ছবিতে অংশ কাটা পড়েছে)';
       }
       if (targetLabel === 'ঠিকানা' && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
-        return 'এই এক ছবিতে পেছনের ঠিকানা পাওয়া যায়নি — ঠিকানার জন্য অনুগ্রহ করে পেছনের অংশের ছবি দিন';
+        return 'ঠিকানার জন্য এনআইডির পেছনের অংশের ছবি দিন';
       }
       return targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
     };
@@ -1389,16 +1456,15 @@ async function handleNidScanFiles(slot, fileList, fields) {
       if (overallIssue === 'not_nid') {
         failMsg = 'স্ক্যান ব্যর্থ: ছবিটি বাংলাদেশের বৈধ এনআইডি কার্ড বলে মনে হচ্ছে না।';
       } else if (overallIssue === 'blurry') {
-        failMsg = 'স্ক্যান ব্যর্থ: ছবিটি অস্পষ্ট বা ঝাপসা হওয়ায় পড়া যায়নি। অনুগ্রহ করে আরও স্পষ্ট ছবি দিন।';
+        failMsg = 'স্ক্যান ব্যর্থ: ছবি অস্পষ্ট হওয়ায় পড়া যায়নি। স্পষ্ট ছবি দিন।';
       } else if (overallIssue === 'glare_or_dark') {
-        failMsg = 'স্ক্যান ব্যর্থ: অতিরিক্ত আলো, ফ্ল্যাশ বা অন্ধকারের কারণে লেখা পড়া যায়নি।';
+        failMsg = 'স্ক্যান ব্যর্থ: অতিরিক্ত আলো বা ছায়ার কারণে লেখা পড়া যায়নি।';
       } else if (overallIssue === 'cropped') {
-        failMsg = 'স্ক্যান ব্যর্থ: এনআইডি কার্ডের অংশ ছবিতে কাটা পড়েছে বা ঢাকা পড়েছে।';
+        failMsg = 'স্ক্যান ব্যর্থ: কার্ডের অংশ কাটা পড়ায় লেখা পড়া যায়নি।';
       } else if (overallIssue === 'back_only' && !hasNameNow && !hasNidNow) {
-        failMsg = 'পেছনের অংশ থেকে ঠিকানা পড়া যায়নি। অনুগ্রহ করে স্পষ্ট ছবি দিন অথবা সামনের অংশও যোগ করুন।';
+        failMsg = 'পেছনের ঠিকানা পড়া যায়নি — স্পষ্ট ছবি দিন অথবা সামনের অংশও যোগ করুন।';
       } else {
-        failMsg =
-          'স্ক্যান ব্যর্থ: এনআইডি কার্ডের লেখা স্পষ্টভাবে পড়া যায়নি। অনুগ্রহ করে স্পষ্ট ছবি দিন অথবা হাতে লিখুন।';
+        failMsg = 'স্ক্যান ব্যর্থ: লেখা পড়া যায়নি। স্পষ্ট ছবি দিন অথবা হাতে লিখুন।';
       }
       setIdCardNidStatus(slot, 'error', failMsg);
       return;
@@ -1408,9 +1474,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
       setIdCardNidStatus(
         slot,
         'success',
-        'AI স্ক্যান সম্পন্ন: নাম, এনআইডি নম্বর এবং ঠিকানা সফলভাবে লোড হয়েছে (' +
-          filledLabels.join(', ') +
-          ')।'
+        'স্ক্যান সম্পন্ন: ' + formatBanglaList(filledLabels) + ' যুক্ত হয়েছে।'
       );
       return;
     }
@@ -1421,21 +1485,17 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
     const skipNotes = [];
     if (missingFrontLabels.length > 0) {
-      const frontTarget = missingFrontLabels.join(' ও ');
-      skipNotes.push(
-        frontTarget + ' বাকি আছে: ' + describeIssueBangla(frontIssue, frontTarget, files.length)
-      );
+      const frontTarget = formatBanglaList(missingFrontLabels);
+      skipNotes.push(describeIssueBangla(frontIssue, frontTarget, files.length));
     }
     if (!hasAddressNow) {
-      skipNotes.push(
-        'ঠিকানা বাকি আছে: ' + describeIssueBangla(addressIssue, 'ঠিকানা', files.length)
-      );
+      skipNotes.push(describeIssueBangla(addressIssue, 'ঠিকানা', files.length));
     }
 
     setIdCardNidStatus(
       slot,
       'success',
-      'সফলভাবে লোড হয়েছে: ' + filledLabels.join(', ') + '।',
+      'যুক্ত হয়েছে: ' + formatBanglaList(filledLabels) + '।',
       skipNotes.join('; ') + '।'
     );
   } catch (err) {
@@ -1446,6 +1506,159 @@ async function handleNidScanFiles(slot, fileList, fields) {
     );
   } finally {
     setIdCardNidBusy(slot, false);
+  }
+}
+
+const phonePickerTimers = { p1: null, p2: null };
+
+function setPhoneContactPicker(slot, mode, message, choices, fields) {
+  const box = document.getElementById('idcard-phone-contact-picker-' + slot);
+  if (!box) return;
+
+  if (phonePickerTimers[slot]) {
+    clearTimeout(phonePickerTimers[slot]);
+    phonePickerTimers[slot] = null;
+  }
+
+  box.textContent = '';
+  box.classList.remove('is-success', 'is-info', 'hidden');
+
+  if (!mode) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  if (mode === 'success') box.classList.add('is-success');
+  if (mode === 'info') box.classList.add('is-info');
+
+  if (Array.isArray(choices) && choices.length > 0) {
+    const titleEl = document.createElement('div');
+    titleEl.className = 'idcard-phone-contact-title';
+    titleEl.textContent = message || 'নম্বর নির্বাচন করুন:';
+    box.appendChild(titleEl);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'idcard-phone-contact-choices';
+    choices.forEach((num) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'idcard-contact-choice-btn';
+      btn.textContent = num;
+      btn.addEventListener('click', () => {
+        if (fields && fields.phone && fields.phone.input) {
+          fields.phone.input.value = num;
+          syncIdCardSlotToSheet(slot, fields);
+          setPhoneContactPicker(slot, 'success', 'যুক্ত হয়েছে: ' + num, null, fields);
+        }
+      });
+      listEl.appendChild(btn);
+    });
+    box.appendChild(listEl);
+    return;
+  }
+
+  box.textContent = message || '';
+  if (mode === 'success' || mode === 'info') {
+    const hideDelay = mode === 'success' ? 2800 : 5200;
+    phonePickerTimers[slot] = setTimeout(() => {
+      setPhoneContactPicker(slot, '', '', null, fields);
+    }, hideDelay);
+  }
+}
+
+async function handlePickPhoneFromContacts(slot, fields) {
+  const hasContactPicker =
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.contacts && typeof navigator.contacts.select === 'function');
+
+  if (!hasContactPicker) {
+    setPhoneContactPicker(
+      slot,
+      'info',
+      'সরাসরি কন্টাক্ট পিকার কেবল Android Chrome-এ কাজ করে। এখানে নম্বর কপি করে পেস্ট করুন।',
+      null,
+      fields
+    );
+    if (fields && fields.phone && fields.phone.input) {
+      fields.phone.input.focus();
+    }
+    return;
+  }
+
+  try {
+    const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+    if (!contacts || contacts.length === 0) {
+      setPhoneContactPicker(slot, '', '', null, fields);
+      return;
+    }
+
+    const picked = contacts[0] || {};
+    const contactName =
+      Array.isArray(picked.name) && picked.name[0] ? String(picked.name[0]).trim() : '';
+    const rawNumbers = Array.isArray(picked.tel) ? picked.tel : [];
+    const seen = new Set();
+    const uniqueNumbers = [];
+    rawNumbers.forEach((entry) => {
+      const normalized = normalizeBangladeshiPhone(entry);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        uniqueNumbers.push(normalized);
+      }
+    });
+
+    if (uniqueNumbers.length === 0) {
+      setPhoneContactPicker(
+        slot,
+        'info',
+        'এই কন্টাক্টে কোনো ফোন নম্বর পাওয়া যায়নি।',
+        null,
+        fields
+      );
+      return;
+    }
+
+    if (uniqueNumbers.length === 1) {
+      if (fields && fields.phone && fields.phone.input) {
+        fields.phone.input.value = uniqueNumbers[0];
+        syncIdCardSlotToSheet(slot, fields);
+      }
+      const label = contactName
+        ? contactName + ': ' + uniqueNumbers[0]
+        : 'কন্টাক্ট থেকে যুক্ত: ' + uniqueNumbers[0];
+      setPhoneContactPicker(slot, 'success', label, null, fields);
+      return;
+    }
+
+    const promptText = contactName
+      ? contactName + ' — নম্বর বাছাই করুন:'
+      : 'কোন নম্বরটি যুক্ত করবেন?';
+    setPhoneContactPicker(slot, 'info', promptText, uniqueNumbers, fields);
+  } catch (err) {
+    const errName = err && err.name ? String(err.name) : '';
+    if (errName === 'AbortError') {
+      setPhoneContactPicker(slot, '', '', null, fields);
+      return;
+    }
+    if (errName === 'SecurityError') {
+      setPhoneContactPicker(
+        slot,
+        'info',
+        'প্রিভিউ ফ্রেম থেকে কন্টাক্টস খোলা যাচ্ছে না — মোবাইল ব্রাউজারে মূল লিংকটি খুলে চেষ্টা করুন।',
+        null,
+        fields
+      );
+    } else {
+      setPhoneContactPicker(
+        slot,
+        'info',
+        'কন্টাক্ট পিকার খোলা যায়নি। অনুগ্রহ করে নম্বর হাতে লিখুন বা পেস্ট করুন।',
+        null,
+        fields
+      );
+    }
+    if (fields && fields.phone && fields.phone.input) {
+      fields.phone.input.focus();
+    }
   }
 }
 
@@ -1506,11 +1719,19 @@ function initIdCardTool() {
 
     if (fields.phone && fields.phone.input) {
       fields.phone.input.addEventListener('input', () => {
-        const cleaned = toEnglishNumeric(fields.phone.input.value);
+        const cleaned = normalizeBangladeshiPhone(fields.phone.input.value);
         if (fields.phone.input.value !== cleaned) {
           fields.phone.input.value = cleaned;
         }
+        setPhoneContactPicker(slot, '', '', null, fields);
         syncIdCardSlotToSheet(slot, fields);
+      });
+    }
+
+    const contactPickBtn = document.getElementById('idcard-phone-contact-' + slot);
+    if (contactPickBtn) {
+      contactPickBtn.addEventListener('click', () => {
+        handlePickPhoneFromContacts(slot, fields);
       });
     }
 
@@ -1685,6 +1906,8 @@ function initIdCardTool() {
       slotClocksLoaded.p2 = null;
       setIdCardNidStatus('p1', '', '');
       setIdCardNidStatus('p2', '', '');
+      setPhoneContactPicker('p1', '', '', null, p1Fields);
+      setPhoneContactPicker('p2', '', '', null, p2Fields);
       [p1Fields, p2Fields].forEach((slotFields) => {
         IDCARD_FIELD_KEYS.forEach((key) => {
           const pair = slotFields[key];
@@ -2061,10 +2284,14 @@ function applyPreviewEligibilityUI(eligibility, rec) {
     }
     if (els.pfMemberBannerText) {
       const nameText = String((rec && rec.name) || '').trim() || 'Employee';
-      els.pfMemberBannerText.textContent =
-        'Dear ' +
-        nameText +
-        ', you are already an active Provident Fund member. No Provident Fund inclusion application is required.';
+      els.pfMemberBannerText.replaceChildren();
+      els.pfMemberBannerText.appendChild(document.createTextNode('Dear '));
+      const strongName = document.createElement('strong');
+      strongName.textContent = nameText;
+      els.pfMemberBannerText.appendChild(strongName);
+      els.pfMemberBannerText.appendChild(
+        document.createTextNode(', you are already an active Provident Fund member — no application needed.')
+      );
     }
     showElement(els.pfMemberBanner);
     hideElement(els.duplicateWarning);
