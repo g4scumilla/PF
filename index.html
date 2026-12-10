@@ -145,29 +145,10 @@
               <p class="card-desc">Select a menu below to view its contents.</p>
             </div>
           </div>
-
-          <a href="#portal" id="tools-back-btn" class="btn btn-secondary btn-compact">
-            <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <path d="m15 18-6-6 6-6"></path>
-            </svg>
-            <span>Back</span>
-          </a>
         </div>
 
         <!-- Menu List View (Image 3 style: mint summary card + clean operations list) -->
-        <div id="tools-menu-view" class="tools-hub-view" aria-label="Branch Tools &amp; Documentation">
-          <div class="tools-summary-card">
-            <div class="tools-summary-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
-                <path d="m9 12 2 2 4-4"></path>
-              </svg>
-            </div>
-            <div class="tools-summary-copy">
-              <h2 class="tools-summary-title">Tools &amp; Branch Utilities</h2>
-              <p class="tools-summary-sub">G4S Cumilla Branch · ID Card Generator &amp; PF Forms</p>
-            </div>
-          </div>
+
 
           <div class="tools-section-kicker">
             <svg class="tools-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
@@ -235,16 +216,6 @@
 
         <!-- Download Contents View (shown only when Download menu is clicked) -->
         <div id="tools-download-view" class="tools-subview hidden" aria-label="Download files">
-          <div class="tools-subview-bar">
-            <a href="#tools" id="tools-download-back" class="tools-sub-back">
-              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path>
-              </svg>
-              <span>All Tools</span>
-            </a>
-            <span class="tools-subview-label">Download</span>
-          </div>
-
           <div class="tools-link-list">
             <a
               href="https://github.com/g4scumilla/pdffiles/releases/download/pdf-library-v1/PF.inclusion.Form.pdf"
@@ -279,15 +250,6 @@
 
         <!-- ID Card View (independent from PF Data tab; 2 personnel per A4 page) -->
         <div id="tools-id-card-view" class="tools-subview hidden" aria-label="ID Card">
-          <div class="tools-subview-bar">
-            <a href="#tools" id="tools-id-card-back" class="tools-sub-back">
-              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path d="m15 18-6-6 6-6"></path>
-              </svg>
-              <span>All Tools</span>
-            </a>
-            <span class="tools-subview-label">ID Card · 2 per A4</span>
-          </div>
 
           <!-- Compact Colourful Workflow Header -->
           <div class="idcard-guide-banner">
@@ -481,7 +443,7 @@
                         <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                         <circle cx="12" cy="13" r="3"></circle>
                       </svg>
-                      <span>ক্যামেরা</span>
+                      <span id="idcard-nid-camera-label-p1">ক্যামেরা</span>
                     </label>
                     <input id="idcard-nid-camera-p1" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
 
@@ -494,6 +456,32 @@
                       <span>আপলোড</span>
                     </label>
                     <input id="idcard-nid-upload-p1" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
+                  </div>
+                  <div id="idcard-nid-cam-queue-p1" class="idcard-nid-cam-queue hidden" role="region" aria-label="ক্যামেরা ছবি প্রিভিউ">
+                    <div class="idcard-nid-cam-slots">
+                      <div class="idcard-nid-cam-thumb-card">
+                        <img id="idcard-nid-cam-thumb-p1" class="idcard-nid-cam-thumb-img" alt="এনআইডি ১ম ছবি" />
+                        <span class="idcard-nid-cam-badge">১ম ছবি</span>
+                        <button type="button" id="idcard-nid-cam-remove-p1" class="idcard-nid-cam-remove" title="ছবিটি বাদ দিন" aria-label="১ম ছবি বাদ দিন">&times;</button>
+                      </div>
+                      <label for="idcard-nid-camera-p1" class="idcard-nid-cam-next-slot" id="idcard-nid-cam-next-p1">
+                        <svg class="idcard-nid-cam-next-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
+                          <circle cx="12" cy="13" r="3"></circle>
+                        </svg>
+                        <span>২য় ছবি তুলুন</span>
+                        <small>তুললেই স্বয়ংক্রিয় স্ক্যান</small>
+                      </label>
+                    </div>
+                    <div class="idcard-nid-cam-queue-actions">
+                      <button type="button" id="idcard-nid-scan-now-p1" class="idcard-nid-scan-now-btn">
+                        <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <span>১ ছবিতেই স্ক্যান করুন</span>
+                      </button>
+                      <button type="button" id="idcard-nid-cam-clear-p1" class="idcard-nid-cam-clear-btn">বাতিল</button>
+                    </div>
                   </div>
                   <div id="idcard-nid-status-p1" class="idcard-nid-status hidden" role="status" aria-live="polite"></div>
                   <div id="idcard-nid-error-p1" class="idcard-nid-status is-error hidden" role="status" aria-live="polite"></div>
@@ -603,7 +591,7 @@
                         <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                         <circle cx="12" cy="13" r="3"></circle>
                       </svg>
-                      <span>ক্যামেরা</span>
+                      <span id="idcard-nid-camera-label-p2">ক্যামেরা</span>
                     </label>
                     <input id="idcard-nid-camera-p2" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
 
@@ -616,6 +604,32 @@
                       <span>আপলোড</span>
                     </label>
                     <input id="idcard-nid-upload-p2" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
+                  </div>
+                  <div id="idcard-nid-cam-queue-p2" class="idcard-nid-cam-queue hidden" role="region" aria-label="ক্যামেরা ছবি প্রিভিউ">
+                    <div class="idcard-nid-cam-slots">
+                      <div class="idcard-nid-cam-thumb-card">
+                        <img id="idcard-nid-cam-thumb-p2" class="idcard-nid-cam-thumb-img" alt="এনআইডি ১ম ছবি" />
+                        <span class="idcard-nid-cam-badge">১ম ছবি</span>
+                        <button type="button" id="idcard-nid-cam-remove-p2" class="idcard-nid-cam-remove" title="ছবিটি বাদ দিন" aria-label="১ম ছবি বাদ দিন">&times;</button>
+                      </div>
+                      <label for="idcard-nid-camera-p2" class="idcard-nid-cam-next-slot" id="idcard-nid-cam-next-p2">
+                        <svg class="idcard-nid-cam-next-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
+                          <circle cx="12" cy="13" r="3"></circle>
+                        </svg>
+                        <span>২য় ছবি তুলুন</span>
+                        <small>তুললেই স্বয়ংক্রিয় স্ক্যান</small>
+                      </label>
+                    </div>
+                    <div class="idcard-nid-cam-queue-actions">
+                      <button type="button" id="idcard-nid-scan-now-p2" class="idcard-nid-scan-now-btn">
+                        <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <span>১ ছবিতেই স্ক্যান করুন</span>
+                      </button>
+                      <button type="button" id="idcard-nid-cam-clear-p2" class="idcard-nid-cam-clear-btn">বাতিল</button>
+                    </div>
                   </div>
                   <div id="idcard-nid-status-p2" class="idcard-nid-status hidden" role="status" aria-live="polite"></div>
                   <div id="idcard-nid-error-p2" class="idcard-nid-status is-error hidden" role="status" aria-live="polite"></div>
@@ -921,20 +935,20 @@
       </section>
 
       <div id="pf-portal-shell" class="card card-accent-top pf-portal-shell">
-        <section class="hero-banner" aria-label="Provident Fund Inclusion Header">
-        <div class="hero-visual" aria-hidden="true">
-          <div class="hero-emblem-card">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
-              <path d="m9 12 2 2 4-4"></path>
-            </svg>
+        <section class="hero-banner tools-page-header" aria-label="Provident Fund Inclusion Header">
+          <div class="tools-page-title-wrap">
+            <div class="section-icon section-icon-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </div>
+            <div class="hero-content">
+              <h1 class="card-title">Provident Fund Inclusion Application</h1>
+              <p class="card-desc">G4S Cumilla Branch · Employee Provident Fund</p>
+            </div>
           </div>
-        </div>
-        <div class="hero-content">
-          <h1 class="hero-heading">Provident Fund Inclusion Application</h1>
-          <p class="hero-kicker">G4S Cumilla Branch · Employee Provident Fund</p>
-        </div>
-      </section>
+        </section>
 
       <!-- Endpoint Configuration Banner (shown only until Web App URL is configured) -->
       <section id="setup-card" class="card setup-card hidden" aria-live="polite">

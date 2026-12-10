@@ -42,14 +42,11 @@ const els = {
 
   toolsMenuBtn: document.getElementById('tools-menu-btn'),
   toolsPage: document.getElementById('tools-page'),
-  toolsBackBtn: document.getElementById('tools-back-btn'),
   toolsMenuView: document.getElementById('tools-menu-view'),
   toolsDownloadLink: document.getElementById('tools-download-link'),
   toolsDownloadView: document.getElementById('tools-download-view'),
-  toolsDownloadBack: document.getElementById('tools-download-back'),
   toolsIdCardLink: document.getElementById('tools-id-card-link'),
   toolsIdCardView: document.getElementById('tools-id-card-view'),
-  toolsIdCardBack: document.getElementById('tools-id-card-back'),
   idcardForm: document.getElementById('idcard-form'),
   idcardClock1Input: document.getElementById('idcard-clock-1'),
   idcardClock2Input: document.getElementById('idcard-clock-2'),
@@ -515,13 +512,6 @@ function initToolsMenu() {
     });
   }
 
-  if (els.toolsBackBtn) {
-    els.toolsBackBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      navigateToHash('#portal');
-    });
-  }
-
   if (els.toolsDownloadLink) {
     els.toolsDownloadLink.addEventListener('click', (event) => {
       event.preventDefault();
@@ -529,24 +519,10 @@ function initToolsMenu() {
     });
   }
 
-  if (els.toolsDownloadBack) {
-    els.toolsDownloadBack.addEventListener('click', (event) => {
-      event.preventDefault();
-      navigateToHash('#tools');
-    });
-  }
-
   if (els.toolsIdCardLink) {
     els.toolsIdCardLink.addEventListener('click', (event) => {
       event.preventDefault();
       navigateToHash('#tools-id-card');
-    });
-  }
-
-  if (els.toolsIdCardBack) {
-    els.toolsIdCardBack.addEventListener('click', (event) => {
-      event.preventDefault();
-      navigateToHash('#tools');
     });
   }
 }
@@ -1177,15 +1153,71 @@ function setIdCardNidStatus(slot, type, message, errorMessage) {
   }
 }
 
+const nidCameraQueues = {
+  p1: [],
+  p2: []
+};
+
+function clearNidCameraQueue(slot) {
+  const queue = nidCameraQueues[slot];
+  if (Array.isArray(queue)) {
+    queue.forEach((item) => {
+      if (item && item.url) {
+        try {
+          URL.revokeObjectURL(item.url);
+        } catch (_) {
+          // Ignore object URL revocation errors.
+        }
+      }
+    });
+  }
+  nidCameraQueues[slot] = [];
+
+  const queueEl = document.getElementById('idcard-nid-cam-queue-' + slot);
+  const thumbEl = document.getElementById('idcard-nid-cam-thumb-' + slot);
+  const camBtn = document.getElementById('idcard-nid-camera-btn-' + slot);
+  const camLabel = document.getElementById('idcard-nid-camera-label-' + slot);
+
+  if (thumbEl) thumbEl.removeAttribute('src');
+  if (queueEl) hideElement(queueEl);
+  if (camBtn) camBtn.classList.remove('has-queued-photo');
+  if (camLabel) camLabel.textContent = 'ক্যামেরা';
+}
+
+function queueNidCameraFirstPhoto(slot, file) {
+  clearNidCameraQueue(slot);
+  if (!file) return;
+
+  const objectUrl = URL.createObjectURL(file);
+  nidCameraQueues[slot] = [{ file, url: objectUrl }];
+
+  const queueEl = document.getElementById('idcard-nid-cam-queue-' + slot);
+  const thumbEl = document.getElementById('idcard-nid-cam-thumb-' + slot);
+  const camBtn = document.getElementById('idcard-nid-camera-btn-' + slot);
+  const camLabel = document.getElementById('idcard-nid-camera-label-' + slot);
+
+  setIdCardNidStatus(slot, '', '');
+  if (thumbEl) thumbEl.src = objectUrl;
+  if (queueEl) showElement(queueEl);
+  if (camBtn) camBtn.classList.add('has-queued-photo');
+  if (camLabel) camLabel.textContent = '২য় ছবি (১/২)';
+}
+
 function setIdCardNidBusy(slot, busy) {
   const camBtn = document.getElementById('idcard-nid-camera-btn-' + slot);
   const upBtn = document.getElementById('idcard-nid-upload-btn-' + slot);
   const camInput = document.getElementById('idcard-nid-camera-' + slot);
   const upInput = document.getElementById('idcard-nid-upload-' + slot);
+  const scanNowBtn = document.getElementById('idcard-nid-scan-now-' + slot);
+  const clearBtn = document.getElementById('idcard-nid-cam-clear-' + slot);
+  const removeBtn = document.getElementById('idcard-nid-cam-remove-' + slot);
   if (camBtn) camBtn.classList.toggle('is-disabled', busy);
   if (upBtn) upBtn.classList.toggle('is-disabled', busy);
   if (camInput) camInput.disabled = busy;
   if (upInput) upInput.disabled = busy;
+  if (scanNowBtn) scanNowBtn.disabled = busy;
+  if (clearBtn) clearBtn.disabled = busy;
+  if (removeBtn) removeBtn.disabled = busy;
 }
 
 function readFileAsDataUrl(file) {
@@ -1741,15 +1773,57 @@ function initIdCardTool() {
       });
     }
 
-    ['camera', 'upload'].forEach((mode) => {
-      const fileInput = document.getElementById('idcard-nid-' + mode + '-' + slot);
-      if (fileInput) {
-        fileInput.addEventListener('change', async () => {
-          const selected = fileInput.files ? Array.from(fileInput.files) : [];
-          fileInput.value = '';
-          if (selected.length > 0) {
-            await handleNidScanFiles(slot, selected, fields);
-          }
+    const camInput = document.getElementById('idcard-nid-camera-' + slot);
+    if (camInput) {
+      camInput.addEventListener('change', async () => {
+        const selected = camInput.files
+          ? Array.from(camInput.files).filter((file) => file && (!file.type || file.type.startsWith('image/')))
+          : [];
+        camInput.value = '';
+        if (selected.length === 0) return;
+
+        const existing = (nidCameraQueues[slot] || []).map((item) => item.file);
+        const combined = existing.concat(selected).slice(0, 2);
+
+        if (combined.length >= 2) {
+          clearNidCameraQueue(slot);
+          await handleNidScanFiles(slot, combined, fields);
+        } else {
+          queueNidCameraFirstPhoto(slot, combined[0]);
+        }
+      });
+    }
+
+    const upInput = document.getElementById('idcard-nid-upload-' + slot);
+    if (upInput) {
+      upInput.addEventListener('change', async () => {
+        const selected = upInput.files
+          ? Array.from(upInput.files).filter((file) => file && (!file.type || file.type.startsWith('image/')))
+          : [];
+        upInput.value = '';
+        if (selected.length > 0) {
+          clearNidCameraQueue(slot);
+          await handleNidScanFiles(slot, selected, fields);
+        }
+      });
+    }
+
+    const scanNowBtn = document.getElementById('idcard-nid-scan-now-' + slot);
+    if (scanNowBtn) {
+      scanNowBtn.addEventListener('click', async () => {
+        const filesToScan = (nidCameraQueues[slot] || []).map((item) => item.file);
+        clearNidCameraQueue(slot);
+        if (filesToScan.length > 0) {
+          await handleNidScanFiles(slot, filesToScan, fields);
+        }
+      });
+    }
+
+    ['idcard-nid-cam-remove-' + slot, 'idcard-nid-cam-clear-' + slot].forEach((btnId) => {
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        btn.addEventListener('click', () => {
+          clearNidCameraQueue(slot);
         });
       }
     });
@@ -1838,6 +1912,13 @@ function initIdCardTool() {
         } else if (info2 !== null && (p2ClockChanged || !p2Fields.rank.input.value.trim())) {
           p2Fields.rank.input.value = info2.rankBangla;
         }
+      }
+
+      if (p1ClockChanged) {
+        clearNidCameraQueue('p1');
+      }
+      if (p2ClockChanged) {
+        clearNidCameraQueue('p2');
       }
 
       slotClocksLoaded.p1 = clock1;
