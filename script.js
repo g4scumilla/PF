@@ -1963,32 +1963,117 @@ function initThemeToggle() {
   }
 }
 
-function initMobileBottomNav() {
-  if (!els.mobileBottomNav) return;
-  const items = els.mobileBottomNav.querySelectorAll('a.bottom-nav-item');
-  items.forEach((link) => {
-    link.addEventListener('click', (event) => {
-      const targetHash = link.getAttribute('href') || '#portal';
-      if (targetHash.startsWith('#')) {
-        event.preventDefault();
-        navigateToHash(targetHash);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+function canGoBackInPortal() {
+  if (els.portalInfoModal && !els.portalInfoModal.classList.contains('hidden')) {
+    return true;
+  }
+  const hash = String(window.location.hash || '').toLowerCase();
+  if (hash === '#tools' || hash === '#tools-download' || hash === '#tools-id-card') {
+    return true;
+  }
+  return state.portalStage === 'preview' || state.portalStage === 'success';
+}
+
+function handleNavBack() {
+  if (els.portalInfoModal && !els.portalInfoModal.classList.contains('hidden')) {
+    hideElement(els.portalInfoModal);
+    syncMobileBottomNav(window.location.hash || '');
+    return;
+  }
+  const hash = String(window.location.hash || '').toLowerCase();
+  if (hash === '#tools-id-card') {
+    if (els.idcardResult && !els.idcardResult.classList.contains('hidden')) {
+      hideElement(els.idcardResult);
+      hideElement(els.idcardShareStatus);
+      showElement(els.idcardReviewPanel);
+      if (els.idcardReviewPanel) {
+        els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
+      return;
+    }
+    if (els.idcardReviewPanel && !els.idcardReviewPanel.classList.contains('hidden')) {
+      hideElement(els.idcardReviewPanel);
+      hideElement(els.idcardShareStatus);
+      if (els.idcardClock1Input) els.idcardClock1Input.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    navigateToHash('#tools');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (hash === '#tools-download') {
+    navigateToHash('#tools');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (hash === '#tools') {
+    navigateToHash('#portal');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (state.portalStage === 'preview' || state.portalStage === 'success') {
+    resetToSearch();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function initMobileBottomNav() {
+  document.querySelectorAll('[data-go-home]').forEach((el) => {
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (els.portalInfoModal && !els.portalInfoModal.classList.contains('hidden')) {
+        hideElement(els.portalInfoModal);
+      }
+      resetToSearch();
+      navigateToHash('#portal');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
+
+  document.querySelectorAll('[data-nav-back]').forEach((btn) => {
+    btn.addEventListener('click', handleNavBack);
+  });
+
+  if (els.mobileBottomNav) {
+    const toolsLink = els.mobileBottomNav.querySelector('a.bottom-nav-item[data-route="tools"]');
+    if (toolsLink) {
+      toolsLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (els.portalInfoModal && !els.portalInfoModal.classList.contains('hidden')) {
+          hideElement(els.portalInfoModal);
+        }
+        navigateToHash('#tools');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+  }
+
   syncMobileBottomNav(window.location.hash || '');
 }
 
 function syncMobileBottomNav(hash) {
-  if (!els.mobileBottomNav) return;
   const normalized = String(hash || '').toLowerCase();
-  let activeRoute = 'portal';
-  if (normalized === '#tools-id-card') activeRoute = 'idcard';
-  else if (normalized === '#tools-download') activeRoute = 'forms';
-  else if (normalized === '#tools') activeRoute = 'tools';
+  const isModalOpen = Boolean(
+    els.portalInfoModal && !els.portalInfoModal.classList.contains('hidden')
+  );
+  const isTools =
+    normalized === '#tools' ||
+    normalized === '#tools-id-card' ||
+    normalized === '#tools-download';
 
-  els.mobileBottomNav.querySelectorAll('.bottom-nav-item[data-route]').forEach((item) => {
-    item.classList.toggle('is-active', item.dataset.route === activeRoute);
+  const activeRoute = isModalOpen ? 'info' : isTools ? 'tools' : 'portal';
+
+  if (els.mobileBottomNav) {
+    els.mobileBottomNav.querySelectorAll('.bottom-nav-item[data-route]').forEach((item) => {
+      item.classList.toggle('is-active', item.dataset.route === activeRoute);
+    });
+  }
+
+  const backAvailable = canGoBackInPortal();
+  document.querySelectorAll('[data-nav-back]').forEach((btn) => {
+    btn.classList.toggle('is-disabled', !backAvailable);
+    btn.setAttribute('aria-disabled', backAvailable ? 'false' : 'true');
   });
 }
 
@@ -1998,11 +2083,13 @@ function initPortalInfoModal() {
 
   const openModal = () => {
     showElement(modal);
+    syncMobileBottomNav(window.location.hash || '');
     if (els.closePortalInfoBtn) els.closePortalInfoBtn.focus();
   };
 
   const closeModal = () => {
     hideElement(modal);
+    syncMobileBottomNav(window.location.hash || '');
   };
 
   document.querySelectorAll('[data-open-portal-info]').forEach((btn) => {
@@ -2358,6 +2445,7 @@ function renderPreview(data) {
   state.portalStage = 'preview';
   document.body.dataset.stage = 'preview';
   showElement(els.previewSection);
+  syncMobileBottomNav(window.location.hash || '');
   els.previewSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -2513,6 +2601,7 @@ function renderSuccess(data) {
   state.portalStage = 'success';
   document.body.dataset.stage = 'success';
   showElement(els.successSection);
+  syncMobileBottomNav(window.location.hash || '');
   els.successSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -2547,6 +2636,7 @@ function resetToSearch() {
   els.confirmSaveBtn.disabled = false;
   state.portalStage = 'search';
   document.body.dataset.stage = 'search';
+  syncMobileBottomNav(window.location.hash || '');
   els.clockInput.focus();
 }
 
