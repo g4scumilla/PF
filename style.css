@@ -3378,41 +3378,6 @@ html.dark .mobile-bottom-nav {
     padding-bottom: 8px;
   }
 
-  .pf-portal-shell {
-    padding: 12px;
-    gap: 8px;
-  }
-
-  .hero-banner {
-    gap: 11px;
-    padding: 11px 12px;
-    margin-bottom: 0;
-  }
-
-  .hero-emblem-card {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-  }
-
-  .hero-emblem-card svg {
-    width: 21px;
-    height: 21px;
-  }
-
-  .hero-heading {
-    font-size: 0.98rem;
-    font-weight: 800;
-    line-height: 1.2;
-    margin-bottom: 2px;
-  }
-
-  .hero-kicker {
-    font-size: 0.74rem;
-    font-weight: 600;
-    margin: 0;
-  }
-
   .portal-grid,
   .portal-primary {
     gap: 7px;
@@ -3590,12 +3555,6 @@ html.dark .mobile-bottom-nav {
     padding-right: 20px;
   }
 
-  .hero-banner {
-    gap: 12px;
-    padding: 13px 16px;
-    margin-bottom: 0;
-  }
-
   .hero-visual {
     display: flex;
   }
@@ -3706,37 +3665,10 @@ html.dark .idcard-a4-scroll {
   background-color: #1e293b;
 }
 
-/* Single-Screen Homepage Fit (keeps top header and bottom footer static across all pages) */
+/* Homepage Card Density (outer shell & content header spacing match Tools menu equally) */
 @media (max-width: 899px) {
   body[data-stage="search"] {
     min-height: 100dvh;
-  }
-
-  body[data-stage="search"] .main-shell {
-    padding-top: 5px;
-    padding-bottom: 5px;
-  }
-
-  body[data-stage="search"] .pf-portal-shell {
-    padding: 10px;
-    gap: 7px;
-  }
-
-  body[data-stage="search"] .hero-banner {
-    gap: 10px;
-    padding: 10px 12px;
-    margin-bottom: 0;
-  }
-
-  body[data-stage="search"] .hero-emblem-card {
-    width: 40px;
-    height: 40px;
-    border-radius: 11px;
-  }
-
-  body[data-stage="search"] .hero-emblem-card svg {
-    width: 20px;
-    height: 20px;
   }
 
   body[data-stage="search"] .portal-grid,
@@ -3885,42 +3817,6 @@ html.dark .idcard-a4-scroll {
 
 /* Extra-short mobile viewports (e.g. 580px-680px iFrame or compact Android phones) */
 @media (max-width: 899px) and (max-height: 690px) {
-  body[data-stage="search"] .main-shell {
-    padding-top: 4px;
-    padding-bottom: 4px;
-  }
-
-  body[data-stage="search"] .pf-portal-shell {
-    padding: 8px;
-    gap: 5px;
-  }
-
-  body[data-stage="search"] .hero-banner {
-    gap: 9px;
-    padding: 8px 10px;
-    margin-bottom: 0;
-  }
-
-  body[data-stage="search"] .hero-emblem-card {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-  }
-
-  body[data-stage="search"] .hero-emblem-card svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  body[data-stage="search"] .hero-heading {
-    font-size: 0.92rem;
-    margin-bottom: 1px;
-  }
-
-  body[data-stage="search"] .hero-kicker {
-    font-size: 0.7rem;
-  }
-
   body[data-stage="search"] .portal-grid,
   body[data-stage="search"] .portal-primary {
     gap: 5px;
@@ -4023,32 +3919,6 @@ html.dark .idcard-a4-scroll {
 
 /* Desktop single-screen vertical balance */
 @media (min-width: 900px) and (max-height: 760px) {
-  body[data-stage="search"] .main-shell {
-    padding-top: 10px;
-    padding-bottom: 10px;
-  }
-
-  body[data-stage="search"] .pf-portal-shell {
-    gap: 10px;
-  }
-
-  body[data-stage="search"] .hero-banner {
-    gap: 11px;
-    padding: 11px 14px;
-    margin-bottom: 0;
-  }
-
-  body[data-stage="search"] .hero-emblem-card {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-  }
-
-  body[data-stage="search"] .hero-emblem-card svg {
-    width: 21px;
-    height: 21px;
-  }
-
   body[data-stage="search"] .lookup-halo-badge {
     width: 50px;
     height: 50px;
