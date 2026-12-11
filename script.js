@@ -2912,7 +2912,7 @@ function renderAndroidAppUpdateUI() {
     if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
     if (els.toolsAppCardSub) {
       els.toolsAppCardSub.textContent =
-        'Checking for updates... (Current: ' + installedLabel + ')';
+        'Checking for app updates... (Current: ' + installedLabel + ')';
     }
     if (els.toolsAppCardBtn) {
       els.toolsAppCardBtn.classList.remove('btn-primary');
@@ -2935,11 +2935,11 @@ function renderAndroidAppUpdateUI() {
     }
     if (els.toolsAppCardSub) {
       els.toolsAppCardSub.textContent =
-        'New version ' +
+        'A new version (' +
         nextLabel +
-        ' is available (Installed: ' +
+        ') is ready to install. Your version: ' +
         installedLabel +
-        '). Tap to download update.';
+        '.';
     }
     if (els.toolsAppCardBtn) {
       els.toolsAppCardBtn.classList.remove('btn-mint-outline');
@@ -2969,7 +2969,7 @@ function renderAndroidAppUpdateUI() {
       }
       if (els.appUpdateBannerSub) {
         els.appUpdateBannerSub.textContent =
-          'Installed: ' + installedLabel + ' · Tap Update Now to install the latest APK.';
+          'New version ready (Current: ' + installedLabel + '). Tap Update Now.';
       }
       if (els.appUpdateBannerBtn) {
         els.appUpdateBannerBtn.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
@@ -2985,19 +2985,17 @@ function renderAndroidAppUpdateUI() {
   if (els.toolsAppCardSub) {
     els.toolsAppCardSub.textContent =
       appEnvState.lastStatusText ||
-      'You are using the latest version (' + installedLabel + '). Tap to check again.';
+      'Your app is up to date (' + installedLabel + '). Tap to check again.';
   }
   if (els.toolsAppCardBtn) {
     els.toolsAppCardBtn.classList.remove('btn-primary');
     els.toolsAppCardBtn.classList.add('btn-mint-outline');
   }
   if (els.toolsAppCardBtnLabel) {
-    els.toolsAppCardBtnLabel.textContent = appEnvState.checkedOnce
-      ? 'Check for Updates'
-      : 'Check Updates';
+    els.toolsAppCardBtnLabel.textContent = 'Check for Updates';
   }
   if (els.infoDownloadAppLabel) {
-    els.infoDownloadAppLabel.textContent = 'Update (' + installedLabel + ')';
+    els.infoDownloadAppLabel.textContent = 'Check Updates (' + installedLabel + ')';
   }
 }
 
@@ -3071,22 +3069,22 @@ async function checkForAppUpdate(options) {
           ? 'v' + appEnvState.versionName
           : 'latest';
         appEnvState.lastStatusText = manual
-          ? 'Up to date (' + installedLabel + '). No newer release found.'
-          : 'You are using the latest version (' + installedLabel + '). Tap to check again.';
+          ? 'Your app is up to date (' + installedLabel + ').'
+          : 'Your app is up to date (' + installedLabel + '). Tap to check again.';
       }
     } else {
       appEnvState.checkedOnce = true;
       appEnvState.lastStatusText =
-        'Installed: v' +
+        'Current version: v' +
         (appEnvState.versionName || '1.0') +
-        ' · Could not reach update server. Tap to retry.';
+        ' · Could not check right now. Tap to try again.';
     }
   } catch (_) {
     appEnvState.checkedOnce = true;
     appEnvState.lastStatusText =
-      'Installed: v' +
+      'Current version: v' +
       (appEnvState.versionName || '1.0') +
-      ' · Offline or unreachable. Tap to retry.';
+      ' · No connection. Tap to try again.';
   } finally {
     appEnvState.checking = false;
     renderAndroidAppUpdateUI();
