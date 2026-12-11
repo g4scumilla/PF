@@ -4,6 +4,7 @@ plugins {
 }
 
 def portalUrlProp = project.findProperty('PORTAL_URL') ?: 'https://ais-pre-vzbvr7ajnzh4w7r2m3u4er-21833957228.asia-northeast1.run.app'
+def safePortalUrl = portalUrlProp.toString().replace('"', '')
 
 android {
     namespace 'com.g4scumilla.pfportal'
@@ -16,10 +17,12 @@ android {
         versionCode 1
         versionName "1.0.0"
 
-        buildConfigField "String", "PORTAL_URL", "\"${portalUrlProp.toString().replace('\"', '\\\"')}\""
+        buildConfigField "String", "PORTAL_URL", "\"${safePortalUrl}\""
     }
 
     signingConfigs {
+        debug {
+        }
         customRelease {
             def storePath = System.getenv('ANDROID_KEYSTORE_PATH')
             if (storePath && file(storePath).exists()) {
