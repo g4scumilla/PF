@@ -3811,8 +3811,8 @@ html.dark .mobile-bottom-nav {
   border-radius: 10px;
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 0.66rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 800;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease, opacity 150ms ease;
 }
