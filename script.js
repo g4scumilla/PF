@@ -47,6 +47,9 @@ const els = {
   toolsDownloadView: document.getElementById('tools-download-view'),
   toolsIdCardLink: document.getElementById('tools-id-card-link'),
   toolsIdCardView: document.getElementById('tools-id-card-view'),
+  toolsAttendanceLink: document.getElementById('tools-attendance-link'),
+  toolsAttendanceView: document.getElementById('tools-attendance-view'),
+  toolsAttendanceBackBtn: document.getElementById('tools-attendance-back-btn'),
   idcardForm: document.getElementById('idcard-form'),
   idcardClock1Input: document.getElementById('idcard-clock-1'),
   idcardClock2Input: document.getElementById('idcard-clock-2'),
@@ -128,10 +131,15 @@ const els = {
   appUpdateBannerBtn: document.getElementById('app-update-banner-btn'),
   appUpdateDismissBtn: document.getElementById('app-update-dismiss-btn'),
   toolsDownloadAppLink: document.getElementById('tools-download-app-link'),
+  toolsAppCardAvatar: document.getElementById('tools-app-card-avatar'),
+  toolsAppAvatarBadge: document.getElementById('tools-app-avatar-badge'),
+  toolsAppCardFlag: document.getElementById('tools-app-card-flag'),
   toolsAppCardTitle: document.getElementById('tools-app-card-title'),
   toolsAppCardSub: document.getElementById('tools-app-card-sub'),
   toolsAppCardBtn: document.getElementById('tools-app-card-btn'),
   toolsAppCardBtnLabel: document.getElementById('tools-app-card-btn-label'),
+  toolsNavUpdateDot: document.getElementById('tools-nav-update-dot'),
+  bottomNavToolsDot: document.getElementById('bottom-nav-tools-dot'),
   infoDownloadAppBtn: document.getElementById('info-download-app-btn'),
   infoDownloadAppLabel: document.getElementById('info-download-app-label')
 };
@@ -536,6 +544,20 @@ function initToolsMenu() {
     els.toolsIdCardLink.addEventListener('click', (event) => {
       event.preventDefault();
       navigateToHash('#tools-id-card');
+    });
+  }
+
+  if (els.toolsAttendanceLink) {
+    els.toolsAttendanceLink.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools-attendance');
+    });
+  }
+
+  if (els.toolsAttendanceBackBtn) {
+    els.toolsAttendanceBackBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      navigateToHash('#tools');
     });
   }
 }
@@ -1707,8 +1729,33 @@ async function handlePickPhoneFromContacts(slot, fields) {
   }
 }
 
+function syncIdCardStepIndicator(activeStep) {
+  const stepNum = Number(activeStep) || 1;
+  document.querySelectorAll('.idcard-step-item[data-idcard-step]').forEach((item) => {
+    const itemStep = Number(item.dataset.idcardStep) || 1;
+    item.classList.toggle('is-active', itemStep === stepNum);
+    item.classList.toggle('is-done', itemStep < stepNum);
+  });
+}
+
 function initIdCardTool() {
   wireIdCardCompanyLogos();
+  syncIdCardStepIndicator(1);
+
+  const guideToggleBtn = document.getElementById('idcard-guide-toggle-btn');
+  const quickGuideBox = document.getElementById('idcard-quick-guide');
+  if (guideToggleBtn && quickGuideBox) {
+    guideToggleBtn.addEventListener('click', () => {
+      const isHidden = quickGuideBox.classList.contains('hidden');
+      if (isHidden) {
+        showElement(quickGuideBox);
+        guideToggleBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        hideElement(quickGuideBox);
+        guideToggleBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
 
   if (!els.idcardForm || !els.idcardClock1Input || !els.idcardClock2Input) {
     return;
@@ -1944,6 +1991,7 @@ function initIdCardTool() {
 
       hideElement(els.idcardResult);
       showElement(els.idcardReviewPanel);
+      syncIdCardStepIndicator(2);
       if (els.idcardReviewPanel) {
         els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -1960,6 +2008,7 @@ function initIdCardTool() {
       syncIdCardSlotToSheet('p2', p2Fields);
       hideElement(els.idcardReviewPanel);
       showElement(els.idcardResult);
+      syncIdCardStepIndicator(3);
       if (els.idcardResult) {
         els.idcardResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -1971,6 +2020,7 @@ function initIdCardTool() {
       hideElement(els.idcardReviewPanel);
       hideElement(els.idcardResult);
       hideElement(els.idcardShareStatus);
+      syncIdCardStepIndicator(1);
       els.idcardClock1Input.focus();
     });
   }
@@ -1980,6 +2030,7 @@ function initIdCardTool() {
       hideElement(els.idcardResult);
       hideElement(els.idcardShareStatus);
       showElement(els.idcardReviewPanel);
+      syncIdCardStepIndicator(2);
       if (els.idcardReviewPanel) {
         els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -2021,6 +2072,7 @@ function initIdCardTool() {
       hideElement(els.idcardShareStatus);
       hideElement(els.idcardReviewPanel);
       hideElement(els.idcardResult);
+      syncIdCardStepIndicator(1);
       els.idcardClock1Input.focus();
     });
   }
@@ -2062,7 +2114,12 @@ function canGoBackInPortal() {
     return true;
   }
   const hash = String(window.location.hash || '').toLowerCase();
-  if (hash === '#tools' || hash === '#tools-download' || hash === '#tools-id-card') {
+  if (
+    hash === '#tools' ||
+    hash === '#tools-download' ||
+    hash === '#tools-id-card' ||
+    hash === '#tools-attendance'
+  ) {
     return true;
   }
   return state.portalStage === 'preview' || state.portalStage === 'success';
@@ -2080,6 +2137,7 @@ function handleNavBack() {
       hideElement(els.idcardResult);
       hideElement(els.idcardShareStatus);
       showElement(els.idcardReviewPanel);
+      syncIdCardStepIndicator(2);
       if (els.idcardReviewPanel) {
         els.idcardReviewPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -2088,6 +2146,7 @@ function handleNavBack() {
     if (els.idcardReviewPanel && !els.idcardReviewPanel.classList.contains('hidden')) {
       hideElement(els.idcardReviewPanel);
       hideElement(els.idcardShareStatus);
+      syncIdCardStepIndicator(1);
       if (els.idcardClock1Input) els.idcardClock1Input.focus();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -2096,7 +2155,7 @@ function handleNavBack() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
-  if (hash === '#tools-download') {
+  if (hash === '#tools-download' || hash === '#tools-attendance') {
     navigateToHash('#tools');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
@@ -2154,7 +2213,8 @@ function syncMobileBottomNav(hash) {
   const isTools =
     normalized === '#tools' ||
     normalized === '#tools-id-card' ||
-    normalized === '#tools-download';
+    normalized === '#tools-download' ||
+    normalized === '#tools-attendance';
 
   const activeRoute = isModalOpen ? 'info' : isTools ? 'tools' : 'portal';
 
@@ -2254,7 +2314,10 @@ function navigateToHash(hash) {
 function syncToolsRoute() {
   const hash = (window.location.hash || '').toLowerCase();
   const isToolsRoute =
-    hash === '#tools' || hash === '#tools-download' || hash === '#tools-id-card';
+    hash === '#tools' ||
+    hash === '#tools-download' ||
+    hash === '#tools-id-card' ||
+    hash === '#tools-attendance';
 
   syncMobileBottomNav(hash);
 
@@ -2269,14 +2332,22 @@ function syncToolsRoute() {
     if (hash === '#tools-download') {
       hideElement(els.toolsMenuView);
       showElement(els.toolsDownloadView);
+      hideElement(els.toolsAttendanceView);
+      hideElement(els.toolsIdCardView);
+    } else if (hash === '#tools-attendance') {
+      hideElement(els.toolsMenuView);
+      hideElement(els.toolsDownloadView);
+      showElement(els.toolsAttendanceView);
       hideElement(els.toolsIdCardView);
     } else if (hash === '#tools-id-card') {
       hideElement(els.toolsMenuView);
       hideElement(els.toolsDownloadView);
+      hideElement(els.toolsAttendanceView);
       showElement(els.toolsIdCardView);
     } else {
       showElement(els.toolsMenuView);
       hideElement(els.toolsDownloadView);
+      hideElement(els.toolsAttendanceView);
       hideElement(els.toolsIdCardView);
     }
     return;
@@ -2894,9 +2965,53 @@ function openExternalAppUrl(url) {
   window.location.href = targetUrl;
 }
 
+function setToolsAppAvatarState(mode) {
+  if (els.toolsAppCardAvatar) {
+    els.toolsAppCardAvatar.classList.remove('is-update', 'is-uptodate');
+    if (mode === 'update') els.toolsAppCardAvatar.classList.add('is-update');
+    if (mode === 'ok') els.toolsAppCardAvatar.classList.add('is-uptodate');
+  }
+  if (els.toolsAppAvatarBadge) {
+    els.toolsAppAvatarBadge.className =
+      'tools-avatar-badge ' +
+      (mode === 'update'
+        ? 'tools-avatar-badge-update'
+        : mode === 'ok'
+          ? 'tools-avatar-badge-ok'
+          : 'tools-avatar-badge-app');
+
+    const badgeSvg =
+      mode === 'update'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>'
+        : mode === 'ok'
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6 9 17l-5-5"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
+    els.toolsAppAvatarBadge.innerHTML = badgeSvg;
+  }
+
+  const showUpdateDots = mode === 'update';
+  if (els.toolsNavUpdateDot) {
+    els.toolsNavUpdateDot.classList.toggle('hidden', !showUpdateDots);
+  }
+  if (els.bottomNavToolsDot) {
+    els.bottomNavToolsDot.classList.toggle('hidden', !showUpdateDots);
+  }
+  if (els.infoDownloadAppBtn) {
+    els.infoDownloadAppBtn.classList.toggle('is-update', showUpdateDots);
+  }
+}
+
+function setToolsAppFlag(text, variant) {
+  if (!els.toolsAppCardFlag) return;
+  els.toolsAppCardFlag.textContent = text;
+  els.toolsAppCardFlag.className = 'menu-flag menu-flag-' + variant;
+}
+
 function renderAndroidAppUpdateUI() {
   if (!appEnvState.isApp) {
     hideElement(els.appUpdateBanner);
+    setToolsAppAvatarState('app');
+    setToolsAppFlag('Mobile App', 'app');
     return;
   }
 
@@ -2909,6 +3024,8 @@ function renderAndroidAppUpdateUI() {
   }
 
   if (appEnvState.checking) {
+    setToolsAppAvatarState('app');
+    setToolsAppFlag('Checking', 'app');
     if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
     if (els.toolsAppCardSub) {
       els.toolsAppCardSub.textContent =
@@ -2927,6 +3044,9 @@ function renderAndroidAppUpdateUI() {
 
   if (appEnvState.updateAvailable && appEnvState.latestVersionName) {
     const nextLabel = 'v' + appEnvState.latestVersionName;
+    setToolsAppAvatarState('update');
+    setToolsAppFlag('Update Ready', 'update');
+
     if (els.toolsDownloadAppLink) {
       els.toolsDownloadAppLink.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
     }
@@ -2980,6 +3100,8 @@ function renderAndroidAppUpdateUI() {
   }
 
   hideElement(els.appUpdateBanner);
+  setToolsAppAvatarState('ok');
+  setToolsAppFlag('Up to Date', 'ok');
 
   if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
   if (els.toolsAppCardSub) {
