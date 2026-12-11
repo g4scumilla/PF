@@ -20,15 +20,13 @@ android {
     }
 
     signingConfigs {
-        release {
+        customRelease {
             def storePath = System.getenv('ANDROID_KEYSTORE_PATH')
             if (storePath && file(storePath).exists()) {
                 storeFile file(storePath)
                 storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: ''
                 keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: ''
                 keyPassword System.getenv('ANDROID_KEY_PASSWORD') ?: ''
-            } else {
-                initWith signingConfigs.debug
             }
         }
     }
@@ -37,7 +35,12 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            signingConfig signingConfigs.release
+            def storePath = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (storePath && file(storePath).exists()) {
+                signingConfig signingConfigs.customRelease
+            } else {
+                signingConfig signingConfigs.debug
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
