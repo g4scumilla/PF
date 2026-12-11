@@ -182,13 +182,14 @@ html.dark body {
 }
 
 .brand-header-sub {
-  font-size: clamp(0.55rem, 2.15vw, 0.72rem);
+  font-size: clamp(0.46rem, 1.6vw, 0.62rem);
   font-weight: 600;
   color: #d1fae5;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  white-space: normal;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-fallback {
