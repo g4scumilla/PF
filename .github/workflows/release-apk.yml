@@ -1,0 +1,60 @@
+name: Build & Release Android WebView APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      portal_url:
+        description: 'Live Portal URL to load inside the Android WebView app'
+        required: false
+        default: 'https://ais-pre-vzbvr7ajnzh4w7r2m3u4er-21833957228.asia-northeast1.run.app'
+      release_tag:
+        description: 'GitHub Release tag (e.g. app-v1.0.0)'
+        required: false
+        default: 'app-v1.0.0'
+  push:
+    tags:
+      - 'v*'
+      - 'app-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Android WebView Release APK
+        working-directory: android-webview
+        env:
+          PORTAL_URL: ${{ github.event.inputs.portal_url || vars.PORTAL_URL || 'https://ais-pre-vzbvr7ajnzh4w7r2m3u4er-21833957228.asia-northeast1.run.app' }}
+        run: gradle assembleRelease --no-daemon -PPORTAL_URL="$PORTAL_URL"
+
+      - name: Prepare APK asset
+        run: cp android-webview/app/build/outputs/apk/release/app-release.apk app-release.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name || 'app-v1.0.0' }}
+          name: "G4S Cumilla Portal Android App (${{ github.event.inputs.release_tag || github.ref_name || 'app-v1.0.0' }})"
+          body: "Android WebView APK for G4S Cumilla Branch Provident Fund Inclusion & ID Card Portal."
+          make_latest: true
+          files: app-release.apk

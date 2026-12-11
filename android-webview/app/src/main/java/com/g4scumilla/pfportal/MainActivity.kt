@@ -1,0 +1,361 @@
+package com.g4scumilla.pfportal
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.DownloadManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.DownloadListener
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var webView: WebView
+    private lateinit var offlineOverlay: LinearLayout
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCaptureUri: Uri? = null
+    private var pendingFileParams: WebChromeClient.FileChooserParams? = null
+
+    private val portalBaseUri: Uri by lazy { Uri.parse(BuildConfig.PORTAL_URL) }
+
+    private val cameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val params = pendingFileParams
+            pendingFileParams = null
+            if (granted) {
+                launchFileChooser(params, allowCamera = true)
+            } else {
+                launchFileChooser(params, allowCamera = false)
+            }
+        }
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val callback = filePathCallback
+            filePathCallback = null
+            if (callback == null) return@registerForActivityResult
+
+            if (result.resultCode != Activity.RESULT_OK) {
+                callback.onReceiveValue(null)
+                pendingCaptureUri = null
+                return@registerForActivityResult
+            }
+
+            val data = result.data
+            val uris = mutableListOf<Uri>()
+
+            val clipData = data?.clipData
+            if (clipData != null && clipData.itemCount > 0) {
+                for (i in 0 until clipData.itemCount) {
+                    clipData.getItemAt(i)?.uri?.let { uris.add(it) }
+                }
+            } else if (data?.data != null) {
+                data.data?.let { uris.add(it) }
+            } else {
+                pendingCaptureUri?.let { uris.add(it) }
+            }
+
+            pendingCaptureUri = null
+            callback.onReceiveValue(if (uris.isNotEmpty()) uris.toTypedArray() else null)
+        }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val root = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.parseColor("#ECFDF5"))
+        }
+
+        webView = WebView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        offlineOverlay = createOfflineOverlay()
+        offlineOverlay.visibility = View.GONE
+
+        root.addView(webView)
+        root.addView(offlineOverlay)
+        setContentView(root)
+
+        configureWebView()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState)
+        } else {
+            webView.loadUrl(BuildConfig.PORTAL_URL)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureWebView() {
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            allowFileAccess = true
+            allowContentAccess = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            builtInZoomControls = false
+            displayZoomControls = false
+            mediaPlaybackRequiresUserGesture = false
+            cacheMode = WebSettings.LOAD_DEFAULT
+            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        }
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val uri = request?.url ?: return false
+                val scheme = uri.scheme?.lowercase() ?: ""
+
+                if (scheme == "tel" || scheme == "mailto" || scheme == "sms" || scheme == "whatsapp") {
+                    openExternalUri(uri)
+                    return true
+                }
+
+                val targetHost = uri.host?.lowercase()
+                val portalHost = portalBaseUri.host?.lowercase()
+                if (targetHost != null && portalHost != null && targetHost == portalHost) {
+                    return false
+                }
+
+                if (scheme == "http" || scheme == "https") {
+                    openExternalUri(uri)
+                    return true
+                }
+                return false
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                offlineOverlay.visibility = View.GONE
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame == true) {
+                    offlineOverlay.visibility = View.VISIBLE
+                }
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+
+                val hasCameraPerm = ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+
+                val wantsCamera = fileChooserParams?.isCaptureEnabled == true ||
+                    (fileChooserParams?.acceptTypes?.any { it.contains("image") } == true)
+
+                if (wantsCamera && !hasCameraPerm) {
+                    pendingFileParams = fileChooserParams
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                } else {
+                    launchFileChooser(fileChooserParams, allowCamera = hasCameraPerm)
+                }
+                return true
+            }
+        }
+
+        webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            if (url.isNullOrBlank()) return@DownloadListener
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                try {
+                    val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    val request = DownloadManager.Request(Uri.parse(url)).apply {
+                        setMimeType(mimeType)
+                        addRequestHeader("User-Agent", userAgent)
+                        setTitle(fileName)
+                        setDescription("Downloading from G4S Cumilla Portal")
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                    }
+                    val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    dm.enqueue(request)
+                    Toast.makeText(this, "Downloading $fileName...", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    openExternalUri(Uri.parse(url))
+                }
+            } else {
+                openExternalUri(Uri.parse(url))
+            }
+        })
+    }
+
+    private fun launchFileChooser(params: WebChromeClient.FileChooserParams?, allowCamera: Boolean) {
+        val captureIntent = if (allowCamera) createCameraIntent() else null
+
+        if (params?.isCaptureEnabled == true && captureIntent != null) {
+            try {
+                fileChooserLauncher.launch(captureIntent)
+                return
+            } catch (_: Exception) {
+                // Fall back to standard chooser below
+            }
+        }
+
+        val galleryIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            if (params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            }
+        }
+
+        val chooser = Intent(Intent.ACTION_CHOOSER).apply {
+            putExtra(Intent.EXTRA_INTENT, galleryIntent)
+            putExtra(Intent.EXTRA_TITLE, "Select or Capture NID Image")
+            if (captureIntent != null) {
+                putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(captureIntent))
+            }
+        }
+
+        try {
+            fileChooserLauncher.launch(chooser)
+        } catch (_: Exception) {
+            filePathCallback?.onReceiveValue(null)
+            filePathCallback = null
+            pendingCaptureUri = null
+        }
+    }
+
+    private fun createCameraIntent(): Intent? {
+        return try {
+            val cacheDir = File(cacheDir, "camera").apply { mkdirs() }
+            val photoFile = File.createTempFile("nid_", ".jpg", cacheDir)
+            val uri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.fileprovider",
+                photoFile
+            )
+            pendingCaptureUri = uri
+            Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (_: Exception) {
+            pendingCaptureUri = null
+            null
+        }
+    }
+
+    private fun openExternalUri(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
+            Toast.makeText(this, "No app available to open link", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun createOfflineOverlay(): LinearLayout {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(48, 48, 48, 48)
+            setBackgroundColor(Color.parseColor("#ECFDF5"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        val title = TextView(this).apply {
+            text = "Connection Unavailable"
+            textSize = 20f
+            setTextColor(Color.parseColor("#064E3B"))
+            gravity = Gravity.CENTER
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "Please check your internet connection and tap Retry."
+            textSize = 14f
+            setTextColor(Color.parseColor("#475569"))
+            gravity = Gravity.CENTER
+            setPadding(0, 16, 0, 32)
+        }
+
+        val retryBtn = Button(this).apply {
+            text = "Retry"
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#059669"))
+            setPadding(48, 20, 48, 20)
+            setOnClickListener {
+                offlineOverlay.visibility = View.GONE
+                webView.reload()
+            }
+        }
+
+        layout.addView(title)
+        layout.addView(subtitle)
+        layout.addView(retryBtn)
+        return layout
+    }
+}
