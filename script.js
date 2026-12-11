@@ -121,7 +121,19 @@ const els = {
   openPortalInfoBtn: document.getElementById('open-portal-info-btn'),
   portalInfoModal: document.getElementById('portal-info-modal'),
   closePortalInfoTop: document.getElementById('close-portal-info-top'),
-  closePortalInfoBtn: document.getElementById('close-portal-info-btn')
+  closePortalInfoBtn: document.getElementById('close-portal-info-btn'),
+  appUpdateBanner: document.getElementById('app-update-banner'),
+  appUpdateBannerTitle: document.getElementById('app-update-banner-title'),
+  appUpdateBannerSub: document.getElementById('app-update-banner-sub'),
+  appUpdateBannerBtn: document.getElementById('app-update-banner-btn'),
+  appUpdateDismissBtn: document.getElementById('app-update-dismiss-btn'),
+  toolsDownloadAppLink: document.getElementById('tools-download-app-link'),
+  toolsAppCardTitle: document.getElementById('tools-app-card-title'),
+  toolsAppCardSub: document.getElementById('tools-app-card-sub'),
+  toolsAppCardBtn: document.getElementById('tools-app-card-btn'),
+  toolsAppCardBtnLabel: document.getElementById('tools-app-card-btn-label'),
+  infoDownloadAppBtn: document.getElementById('info-download-app-btn'),
+  infoDownloadAppLabel: document.getElementById('info-download-app-label')
 };
 
 const STORAGE_THEME_KEY = 'pf_portal_theme';
@@ -164,6 +176,7 @@ function init() {
   initToolsMenu();
   initMobileBottomNav();
   initPortalInfoModal();
+  initAndroidAppEnvironment();
   initClockAutocomplete();
   initIdCardTool();
   state.sheetSyncPromise = loadSheetReferenceData();
@@ -2801,6 +2814,339 @@ function getLocalEndOfMonthLabel() {
   const mmm = months[lastDay.getMonth()];
   const yyyy = lastDay.getFullYear();
   return dd + '-' + mmm + '-' + yyyy;
+}
+
+const DEFAULT_APK_DOWNLOAD_URL =
+  'https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk';
+const APP_UPDATE_DISMISS_KEY = 'g4s_app_update_dismissed_code';
+
+const appEnvState = {
+  isApp: false,
+  versionName: '',
+  versionCode: 0,
+  checking: false,
+  updateAvailable: false,
+  latestVersionName: '',
+  latestVersionCode: 0,
+  apkUrl: DEFAULT_APK_DOWNLOAD_URL,
+  checkedOnce: false,
+  lastStatusText: ''
+};
+
+function detectAndroidAppContext() {
+  try {
+    if (
+      window.AndroidAppBridge &&
+      typeof window.AndroidAppBridge.getAppInfoJson === 'function'
+    ) {
+      const parsed = JSON.parse(window.AndroidAppBridge.getAppInfoJson());
+      if (parsed && parsed.isApp) {
+        return {
+          isApp: true,
+          versionName: String(parsed.versionName || '1.0.2'),
+          versionCode: Number(parsed.versionCode) || 3
+        };
+      }
+    }
+  } catch (_) {
+    // Fall through to UA / legacy bridge checks
+  }
+
+  const uaMatch = String(navigator.userAgent || '').match(
+    /G4SCumillaApp\/([0-9.]+)\s*\(Build\/([0-9]+)\)/i
+  );
+  if (uaMatch) {
+    return {
+      isApp: true,
+      versionName: uaMatch[1],
+      versionCode: Number(uaMatch[2]) || 3
+    };
+  }
+
+  if (typeof window.AndroidBlobBridge !== 'undefined') {
+    return {
+      isApp: true,
+      versionName: '1.0.1',
+      versionCode: 2
+    };
+  }
+
+  return {
+    isApp: false,
+    versionName: '',
+    versionCode: 0
+  };
+}
+
+function openExternalAppUrl(url) {
+  const targetUrl = String(url || DEFAULT_APK_DOWNLOAD_URL).trim();
+  try {
+    if (
+      window.AndroidAppBridge &&
+      typeof window.AndroidAppBridge.openExternalUrl === 'function'
+    ) {
+      window.AndroidAppBridge.openExternalUrl(targetUrl);
+      return;
+    }
+  } catch (_) {
+    // Fall back to standard navigation
+  }
+  window.location.href = targetUrl;
+}
+
+function renderAndroidAppUpdateUI() {
+  if (!appEnvState.isApp) {
+    hideElement(els.appUpdateBanner);
+    return;
+  }
+
+  const installedLabel = appEnvState.versionName
+    ? 'v' + appEnvState.versionName
+    : 'Installed';
+
+  if (els.toolsDownloadAppLink) {
+    els.toolsDownloadAppLink.removeAttribute('download');
+  }
+
+  if (appEnvState.checking) {
+    if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
+    if (els.toolsAppCardSub) {
+      els.toolsAppCardSub.textContent =
+        'Checking for updates... (Current: ' + installedLabel + ')';
+    }
+    if (els.toolsAppCardBtn) {
+      els.toolsAppCardBtn.classList.remove('btn-primary');
+      els.toolsAppCardBtn.classList.add('btn-mint-outline');
+    }
+    if (els.toolsAppCardBtnLabel) els.toolsAppCardBtnLabel.textContent = 'Checking...';
+    if (els.infoDownloadAppLabel) {
+      els.infoDownloadAppLabel.textContent = 'Checking Update...';
+    }
+    return;
+  }
+
+  if (appEnvState.updateAvailable && appEnvState.latestVersionName) {
+    const nextLabel = 'v' + appEnvState.latestVersionName;
+    if (els.toolsDownloadAppLink) {
+      els.toolsDownloadAppLink.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
+    }
+    if (els.toolsAppCardTitle) {
+      els.toolsAppCardTitle.textContent = 'Update App (' + nextLabel + ')';
+    }
+    if (els.toolsAppCardSub) {
+      els.toolsAppCardSub.textContent =
+        'New version ' +
+        nextLabel +
+        ' is available (Installed: ' +
+        installedLabel +
+        '). Tap to download update.';
+    }
+    if (els.toolsAppCardBtn) {
+      els.toolsAppCardBtn.classList.remove('btn-mint-outline');
+      els.toolsAppCardBtn.classList.add('btn-primary');
+    }
+    if (els.toolsAppCardBtnLabel) {
+      els.toolsAppCardBtnLabel.textContent = 'Update to ' + nextLabel;
+    }
+
+    if (els.infoDownloadAppBtn) {
+      els.infoDownloadAppBtn.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
+    }
+    if (els.infoDownloadAppLabel) {
+      els.infoDownloadAppLabel.textContent = 'Update App (' + nextLabel + ')';
+    }
+
+    let dismissedCode = 0;
+    try {
+      dismissedCode = Number(sessionStorage.getItem(APP_UPDATE_DISMISS_KEY) || '0');
+    } catch (_) {
+      dismissedCode = 0;
+    }
+
+    if (els.appUpdateBanner && dismissedCode !== appEnvState.latestVersionCode) {
+      if (els.appUpdateBannerTitle) {
+        els.appUpdateBannerTitle.textContent = 'App Update Available (' + nextLabel + ')';
+      }
+      if (els.appUpdateBannerSub) {
+        els.appUpdateBannerSub.textContent =
+          'Installed: ' + installedLabel + ' · Tap Update Now to install the latest APK.';
+      }
+      if (els.appUpdateBannerBtn) {
+        els.appUpdateBannerBtn.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
+      }
+      showElement(els.appUpdateBanner);
+    }
+    return;
+  }
+
+  hideElement(els.appUpdateBanner);
+
+  if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
+  if (els.toolsAppCardSub) {
+    els.toolsAppCardSub.textContent =
+      appEnvState.lastStatusText ||
+      'You are using the latest version (' + installedLabel + '). Tap to check again.';
+  }
+  if (els.toolsAppCardBtn) {
+    els.toolsAppCardBtn.classList.remove('btn-primary');
+    els.toolsAppCardBtn.classList.add('btn-mint-outline');
+  }
+  if (els.toolsAppCardBtnLabel) {
+    els.toolsAppCardBtnLabel.textContent = appEnvState.checkedOnce
+      ? 'Check for Updates'
+      : 'Check Updates';
+  }
+  if (els.infoDownloadAppLabel) {
+    els.infoDownloadAppLabel.textContent = 'Update (' + installedLabel + ')';
+  }
+}
+
+async function fetchLatestReleaseFromGitHubApi() {
+  const ghResp = await fetch('https://api.github.com/repos/g4scumilla/PF/releases/latest', {
+    method: 'GET',
+    headers: { Accept: 'application/vnd.github+json' },
+    cache: 'no-store'
+  });
+  if (!ghResp.ok) return null;
+  const rel = await ghResp.json().catch(() => null);
+  if (!rel) return null;
+  const bodyStr = String(rel.body || '');
+  const nameStr = String(rel.name || '');
+  const buildMatch = bodyStr.match(/Version:\s*v?([0-9.]+)\s*\(Build\s*([0-9]+)\)/i);
+  const titleVerMatch = nameStr.match(/v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)/i);
+  const apkAsset = Array.isArray(rel.assets)
+    ? rel.assets.find((a) => String(a && a.name ? a.name : '').toLowerCase().endsWith('.apk'))
+    : null;
+  return {
+    ok: true,
+    latestVersionCode: buildMatch && buildMatch[2] ? Number(buildMatch[2]) : 2,
+    latestVersionName:
+      (buildMatch && buildMatch[1]) || (titleVerMatch && titleVerMatch[1]) || '1.0.1',
+    apkUrl: String((apkAsset && apkAsset.browser_download_url) || DEFAULT_APK_DOWNLOAD_URL)
+  };
+}
+
+async function checkForAppUpdate(options) {
+  if (!appEnvState.isApp || appEnvState.checking) return;
+  const manual = Boolean(options && options.manual);
+
+  appEnvState.checking = true;
+  renderAndroidAppUpdateUI();
+
+  try {
+    let data = null;
+    try {
+      const resp = await fetch('/api/app-version?_=' + Date.now(), {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      if (resp.ok) {
+        const parsed = await resp.json().catch(() => null);
+        if (parsed && parsed.ok && Number(parsed.latestVersionCode) > 0) {
+          data = parsed;
+        }
+      }
+    } catch (_) {
+      // Fall back to direct GitHub API below
+    }
+
+    if (!data) {
+      data = await fetchLatestReleaseFromGitHubApi();
+    }
+
+    if (data && data.ok && Number(data.latestVersionCode) > 0) {
+      const latestCode = Number(data.latestVersionCode);
+      const latestName = String(data.latestVersionName || '').trim();
+      appEnvState.latestVersionCode = latestCode;
+      appEnvState.latestVersionName = latestName;
+      appEnvState.apkUrl = String(data.apkUrl || DEFAULT_APK_DOWNLOAD_URL);
+      appEnvState.checkedOnce = true;
+
+      if (latestCode > appEnvState.versionCode) {
+        appEnvState.updateAvailable = true;
+        appEnvState.lastStatusText = '';
+      } else {
+        appEnvState.updateAvailable = false;
+        const installedLabel = appEnvState.versionName
+          ? 'v' + appEnvState.versionName
+          : 'latest';
+        appEnvState.lastStatusText = manual
+          ? 'Up to date (' + installedLabel + '). No newer release found.'
+          : 'You are using the latest version (' + installedLabel + '). Tap to check again.';
+      }
+    } else {
+      appEnvState.checkedOnce = true;
+      appEnvState.lastStatusText =
+        'Installed: v' +
+        (appEnvState.versionName || '1.0') +
+        ' · Could not reach update server. Tap to retry.';
+    }
+  } catch (_) {
+    appEnvState.checkedOnce = true;
+    appEnvState.lastStatusText =
+      'Installed: v' +
+      (appEnvState.versionName || '1.0') +
+      ' · Offline or unreachable. Tap to retry.';
+  } finally {
+    appEnvState.checking = false;
+    renderAndroidAppUpdateUI();
+  }
+}
+
+function initAndroidAppEnvironment() {
+  const ctx = detectAndroidAppContext();
+  appEnvState.isApp = ctx.isApp;
+  appEnvState.versionName = ctx.versionName;
+  appEnvState.versionCode = ctx.versionCode;
+  document.body.dataset.runtime = ctx.isApp ? 'android-app' : 'web';
+
+  if (!ctx.isApp) {
+    hideElement(els.appUpdateBanner);
+    return;
+  }
+
+  const handleUpdateActionClick = (event) => {
+    if (!appEnvState.isApp) return;
+    if (appEnvState.updateAvailable) {
+      event.preventDefault();
+      openExternalAppUrl(appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL);
+      return;
+    }
+    event.preventDefault();
+    checkForAppUpdate({ manual: true });
+  };
+
+  if (els.toolsDownloadAppLink) {
+    els.toolsDownloadAppLink.addEventListener('click', handleUpdateActionClick);
+  }
+  if (els.infoDownloadAppBtn) {
+    els.infoDownloadAppBtn.addEventListener('click', handleUpdateActionClick);
+  }
+  if (els.appUpdateBannerBtn) {
+    els.appUpdateBannerBtn.addEventListener('click', (event) => {
+      if (!appEnvState.isApp) return;
+      event.preventDefault();
+      openExternalAppUrl(appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL);
+    });
+  }
+  if (els.appUpdateDismissBtn) {
+    els.appUpdateDismissBtn.addEventListener('click', () => {
+      try {
+        if (appEnvState.latestVersionCode > 0) {
+          sessionStorage.setItem(
+            APP_UPDATE_DISMISS_KEY,
+            String(appEnvState.latestVersionCode)
+          );
+        }
+      } catch (_) {
+        // Ignore storage errors
+      }
+      hideElement(els.appUpdateBanner);
+    });
+  }
+
+  renderAndroidAppUpdateUI();
+  checkForAppUpdate({ manual: false });
 }
 
 document.addEventListener('DOMContentLoaded', init);

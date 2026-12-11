@@ -614,6 +614,102 @@ async function runGeminiRestFallback(apiKey: string, images: ImageInput[]): Prom
   };
 }
 
+const APP_APK_FALLBACK_URL =
+  'https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk';
+const APP_RELEASE_PAGE_URL = 'https://github.com/g4scumilla/PF/releases/latest';
+const APP_VERSION_JSON_URL =
+  'https://github.com/g4scumilla/PF/releases/latest/download/app-version.json';
+const APP_GITHUB_API_RELEASE_URL =
+  'https://api.github.com/repos/g4scumilla/PF/releases/latest';
+
+interface AppVersionPayload {
+  ok: boolean;
+  latestVersionCode: number | null;
+  latestVersionName: string;
+  apkUrl: string;
+  releasePageUrl: string;
+  updatedAt: string | null;
+}
+
+async function resolveLatestAppVersion(): Promise<AppVersionPayload> {
+  const headers = {
+    Accept: 'application/json',
+    'User-Agent': 'g4s-cumilla-pf-portal'
+  };
+
+  try {
+    const metaResp = await fetch(APP_VERSION_JSON_URL, {
+      headers,
+      redirect: 'follow'
+    });
+    if (metaResp.ok) {
+      const meta = (await metaResp.json()) as {
+        versionCode?: unknown;
+        versionName?: unknown;
+        apkUrl?: unknown;
+        releasePageUrl?: unknown;
+        updatedAt?: unknown;
+      };
+      const code = Number(meta?.versionCode);
+      const name = String(meta?.versionName || '').trim();
+      if (Number.isFinite(code) && code > 0 && name) {
+        return {
+          ok: true,
+          latestVersionCode: code,
+          latestVersionName: name,
+          apkUrl: String(meta?.apkUrl || APP_APK_FALLBACK_URL),
+          releasePageUrl: String(meta?.releasePageUrl || APP_RELEASE_PAGE_URL),
+          updatedAt: meta?.updatedAt ? String(meta.updatedAt) : null
+        };
+      }
+    }
+  } catch {
+    // Fall back to GitHub Releases API below
+  }
+
+  try {
+    const apiResp = await fetch(APP_GITHUB_API_RELEASE_URL, { headers });
+    if (apiResp.ok) {
+      const rel = (await apiResp.json()) as {
+        name?: unknown;
+        body?: unknown;
+        html_url?: unknown;
+        published_at?: unknown;
+        assets?: Array<{ name?: string; browser_download_url?: string; updated_at?: string }>;
+      };
+      const bodyStr = String(rel?.body || '');
+      const nameStr = String(rel?.name || '');
+      const buildMatch = bodyStr.match(/Version:\s*v?([0-9.]+)\s*\(Build\s*([0-9]+)\)/i);
+      const titleVerMatch = nameStr.match(/v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)/i);
+      const apkAsset = Array.isArray(rel?.assets)
+        ? rel.assets.find((a) => String(a?.name || '').toLowerCase().endsWith('.apk'))
+        : undefined;
+
+      const latestVersionName = buildMatch?.[1] || titleVerMatch?.[1] || '1.0.1';
+      const latestVersionCode = buildMatch?.[2] ? Number(buildMatch[2]) : 2;
+      return {
+        ok: true,
+        latestVersionCode,
+        latestVersionName,
+        apkUrl: String(apkAsset?.browser_download_url || APP_APK_FALLBACK_URL),
+        releasePageUrl: String(rel?.html_url || APP_RELEASE_PAGE_URL),
+        updatedAt: apkAsset?.updated_at || (rel?.published_at ? String(rel.published_at) : null)
+      };
+    }
+  } catch {
+    // Handled by fallback below
+  }
+
+  return {
+    ok: false,
+    latestVersionCode: null,
+    latestVersionName: '',
+    apkUrl: APP_APK_FALLBACK_URL,
+    releasePageUrl: APP_RELEASE_PAGE_URL,
+    updatedAt: null
+  };
+}
+
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
@@ -624,6 +720,16 @@ export default {
         runtime: 'cloudflare-workers',
         hasWorkersAi: Boolean(env.AI),
         hasGeminiKey: Boolean((env.NID_GEMINI_API_KEY || env.GEMINI_API_KEY || '').trim())
+      });
+    }
+
+    if (url.pathname === '/api/app-version') {
+      const info = await resolveLatestAppVersion();
+      return Response.json(info, {
+        status: info.ok ? 200 : 502,
+        headers: {
+          'Cache-Control': 'no-store, max-age=0'
+        }
       });
     }
 

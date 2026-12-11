@@ -72,24 +72,70 @@ jobs:
           gradle-version: '8.7'
           validate-wrappers: false
 
+      - name: Extract app version metadata
+        id: appver
+        shell: bash
+        run: |
+          VCODE="$(grep -E '^\s*versionCode\s+' android-webview/app/build.gradle | head -n 1 | awk '{print $2}' | tr -d '\r')"
+          VNAME="$(grep -E '^\s*versionName\s+' android-webview/app/build.gradle | head -n 1 | sed -E 's/.*versionName[[:space:]]+["'\'']([^"'\'']+)["'\''].*/\1/' | tr -d '\r')"
+          VCODE="${VCODE:-1}"
+          VNAME="${VNAME:-1.0.0}"
+          echo "version_code=$VCODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VNAME" >> "$GITHUB_OUTPUT"
+
+      - name: Configure optional release signing keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
+
       - name: Build Android WebView Release APK
         working-directory: android-webview
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon -PPORTAL_URL="${{ steps.meta.outputs.portal_url }}"
 
-      - name: Prepare APK asset
-        run: cp android-webview/app/build/outputs/apk/release/app-release.apk app-release.apk
+      - name: Prepare APK and version metadata assets
+        shell: bash
+        run: |
+          cp android-webview/app/build/outputs/apk/release/app-release.apk app-release.apk
+          UPDATED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          cat > app-version.json <<EOF
+          {
+            "versionCode": ${{ steps.appver.outputs.version_code }},
+            "versionName": "${{ steps.appver.outputs.version_name }}",
+            "apkUrl": "https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk",
+            "releasePageUrl": "https://github.com/g4scumilla/PF/releases/latest",
+            "updatedAt": "$UPDATED_AT"
+          }
+          EOF
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: g4s-cumilla-portal-apk
-          path: app-release.apk
+          path: |
+            app-release.apk
+            app-version.json
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "G4S Cumilla Portal Android App (${{ steps.meta.outputs.tag }})"
-          body: "Android WebView APK for G4S Cumilla Branch Provident Fund Inclusion & ID Card Portal."
+          name: "G4S Cumilla Portal Android App v${{ steps.appver.outputs.version_name }}"
+          body: |
+            Android WebView APK for G4S Cumilla Branch Provident Fund Inclusion & ID Card Portal.
+            Version: v${{ steps.appver.outputs.version_name }} (Build ${{ steps.appver.outputs.version_code }})
           make_latest: true
-          files: app-release.apk
+          files: |
+            app-release.apk
+            app-version.json

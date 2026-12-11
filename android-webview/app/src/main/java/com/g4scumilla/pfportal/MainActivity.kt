@@ -156,6 +156,7 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            userAgentString = "$userAgentString G4SCumillaApp/${BuildConfig.VERSION_NAME} (Build/${BuildConfig.VERSION_CODE})"
         }
 
         webView.webViewClient = object : WebViewClient() {
@@ -226,6 +227,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.addJavascriptInterface(BlobDownloadBridge(), "AndroidBlobBridge")
+        webView.addJavascriptInterface(AppInfoBridge(), "AndroidAppBridge")
 
         webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             if (url.isNullOrBlank()) return@DownloadListener
@@ -303,6 +305,24 @@ class MainActivity : AppCompatActivity() {
                 } catch (_: Exception) {
                     Toast.makeText(this@MainActivity, "Could not save file.", Toast.LENGTH_SHORT).show()
                 }
+            }
+        }
+    }
+
+    private inner class AppInfoBridge {
+        @android.webkit.JavascriptInterface
+        fun getAppInfoJson(): String {
+            val safeVersionName = BuildConfig.VERSION_NAME.replace("\"", "")
+            val safePkg = packageName.replace("\"", "")
+            return """{"isApp":true,"packageName":"$safePkg","versionName":"$safeVersionName","versionCode":${BuildConfig.VERSION_CODE}}"""
+        }
+
+        @android.webkit.JavascriptInterface
+        fun openExternalUrl(url: String?) {
+            val trimmed = url?.trim().orEmpty()
+            if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) return
+            runOnUiThread {
+                openExternalUri(Uri.parse(trimmed))
             }
         }
     }

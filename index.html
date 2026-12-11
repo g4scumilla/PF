@@ -131,6 +131,35 @@
     </header>
 
     <main class="container main-shell">
+      <!-- Automatic App Update Banner (shown only inside Android App when update is available) -->
+      <section id="app-update-banner" class="app-update-banner hidden" role="region" aria-label="App Update Available">
+        <div class="app-update-banner-left">
+          <span class="app-update-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </span>
+          <div class="app-update-copy">
+            <strong id="app-update-banner-title" class="app-update-title">App Update Available</strong>
+            <span id="app-update-banner-sub" class="app-update-sub">A newer version of the Android app is ready.</span>
+          </div>
+        </div>
+        <div class="app-update-actions">
+          <a
+            id="app-update-banner-btn"
+            href="https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary btn-compact app-update-now-btn"
+          >
+            <span>Update Now</span>
+          </a>
+          <button type="button" id="app-update-dismiss-btn" class="app-update-dismiss-btn" aria-label="Dismiss update notice">&times;</button>
+        </div>
+      </section>
+
       <!-- Independent Tools Page View -->
       <section id="tools-page" class="card card-accent-top tools-page hidden" aria-labelledby="tools-page-title">
         <div class="tools-page-header">
@@ -211,7 +240,7 @@
               </span>
             </a>
 
-            <!-- Tool 3: Download Android App (APK) -->
+            <!-- Tool 3: Download Android App (APK) / In-App Update -->
             <a
               href="https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk"
               target="_blank"
@@ -230,15 +259,15 @@
                   </svg>
                 </div>
                 <div class="tools-card-heading-group">
-                  <h3 class="tools-card-title">Download App</h3>
-                  <p class="tools-card-sub">Download and install the G4S Cumilla Branch Android app (.apk) from GitHub Releases.</p>
+                  <h3 id="tools-app-card-title" class="tools-card-title">Download App</h3>
+                  <p id="tools-app-card-sub" class="tools-card-sub">Download and install the G4S Cumilla Branch Android app (.apk) from GitHub Releases.</p>
                 </div>
                 <span class="tools-chevron-tile" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
                 </span>
               </div>
-              <span class="btn btn-mint-outline btn-compact tools-get-started-btn">
-                <span>Download APK</span>
+              <span id="tools-app-card-btn" class="btn btn-mint-outline btn-compact tools-get-started-btn">
+                <span id="tools-app-card-btn-label">Download APK</span>
                 <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </span>
             </a>
@@ -1626,9 +1655,9 @@
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>PF PDF Form</span>
             </a>
-            <a href="https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk" target="_blank" rel="noopener noreferrer" class="info-quick-btn">
+            <a id="info-download-app-btn" href="https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk" target="_blank" rel="noopener noreferrer" class="info-quick-btn">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Download App</span>
+              <span id="info-download-app-label">Download App</span>
             </a>
             <a href="https://kaficumilla.shop" target="_blank" rel="noopener noreferrer" class="info-quick-btn">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>

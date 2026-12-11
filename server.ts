@@ -600,6 +600,90 @@ async function startServer() {
     });
   });
 
+  app.get('/api/app-version', async (_req, res) => {
+    const fallbackApkUrl = 'https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk';
+    const fallbackPageUrl = 'https://github.com/g4scumilla/PF/releases/latest';
+    const headers = {
+      Accept: 'application/json',
+      'User-Agent': 'g4s-cumilla-pf-portal'
+    };
+
+    try {
+      const metaResp = await fetch(
+        'https://github.com/g4scumilla/PF/releases/latest/download/app-version.json',
+        { headers, redirect: 'follow' }
+      );
+      if (metaResp.ok) {
+        const meta = (await metaResp.json()) as {
+          versionCode?: unknown;
+          versionName?: unknown;
+          apkUrl?: unknown;
+          releasePageUrl?: unknown;
+          updatedAt?: unknown;
+        };
+        const code = Number(meta?.versionCode);
+        const name = String(meta?.versionName || '').trim();
+        if (Number.isFinite(code) && code > 0 && name) {
+          res.setHeader('Cache-Control', 'no-store, max-age=0');
+          return res.json({
+            ok: true,
+            latestVersionCode: code,
+            latestVersionName: name,
+            apkUrl: String(meta?.apkUrl || fallbackApkUrl),
+            releasePageUrl: String(meta?.releasePageUrl || fallbackPageUrl),
+            updatedAt: meta?.updatedAt ? String(meta.updatedAt) : null
+          });
+        }
+      }
+    } catch {
+      // Fall back to GitHub Releases API below
+    }
+
+    try {
+      const apiResp = await fetch('https://api.github.com/repos/g4scumilla/PF/releases/latest', {
+        headers
+      });
+      if (apiResp.ok) {
+        const rel = (await apiResp.json()) as {
+          name?: unknown;
+          body?: unknown;
+          html_url?: unknown;
+          published_at?: unknown;
+          assets?: Array<{ name?: string; browser_download_url?: string; updated_at?: string }>;
+        };
+        const bodyStr = String(rel?.body || '');
+        const nameStr = String(rel?.name || '');
+        const buildMatch = bodyStr.match(/Version:\s*v?([0-9.]+)\s*\(Build\s*([0-9]+)\)/i);
+        const titleVerMatch = nameStr.match(/v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)/i);
+        const apkAsset = Array.isArray(rel?.assets)
+          ? rel.assets.find((a) => String(a?.name || '').toLowerCase().endsWith('.apk'))
+          : undefined;
+
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
+        return res.json({
+          ok: true,
+          latestVersionCode: buildMatch?.[2] ? Number(buildMatch[2]) : 2,
+          latestVersionName: buildMatch?.[1] || titleVerMatch?.[1] || '1.0.1',
+          apkUrl: String(apkAsset?.browser_download_url || fallbackApkUrl),
+          releasePageUrl: String(rel?.html_url || fallbackPageUrl),
+          updatedAt: apkAsset?.updated_at || (rel?.published_at ? String(rel.published_at) : null)
+        });
+      }
+    } catch {
+      // Handled below
+    }
+
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    return res.status(502).json({
+      ok: false,
+      latestVersionCode: null,
+      latestVersionName: '',
+      apkUrl: fallbackApkUrl,
+      releasePageUrl: fallbackPageUrl,
+      updatedAt: null
+    });
+  });
+
   app.use('/api', (err: { status?: number; statusCode?: number; message?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     const status = err?.statusCode || err?.status || 500;
     res.status(status).json({
