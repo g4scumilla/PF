@@ -6,6 +6,14 @@
  * (it ends with /exec). Example:
  * const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycb.../exec';
  */
+import {
+  t,
+  getSavedLang,
+  getCurrentLang,
+  setCurrentLangState,
+  applyDomTranslations
+} from './i18n.js';
+
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzwTmC2wL_QmHgayuxnpSU0aJnw40hDDgOskJB2mhTTVRAcqO9EPx6bAeKNEXiuHcQb/exec';
 
 const STORAGE_URL_KEY = 'g4s_pf_apps_script_url';
@@ -16,6 +24,7 @@ const SPREADSHEET_ID = '1FhK4ToZEr7UXfFcK4k-vszPcmw01ix3yuAzCL0s25ns';
 const state = {
   currentClock: '',
   currentRecord: null,
+  lastLookupData: null,
   canSubmit: false,
   alreadySubmitted: false,
   isSearching: false,
@@ -50,6 +59,15 @@ const els = {
   toolsAttendanceLink: document.getElementById('tools-attendance-link'),
   toolsAttendanceView: document.getElementById('tools-attendance-view'),
   toolsAttendanceBackBtn: document.getElementById('tools-attendance-back-btn'),
+  toolsThemeAvatar: document.getElementById('tools-theme-avatar'),
+  toolsThemeAvatarSun: document.getElementById('tools-theme-avatar-sun'),
+  toolsThemeAvatarMoon: document.getElementById('tools-theme-avatar-moon'),
+  toolsThemeFlag: document.getElementById('tools-theme-flag'),
+  toolsThemeLightBtn: document.getElementById('tools-theme-light-btn'),
+  toolsThemeDarkBtn: document.getElementById('tools-theme-dark-btn'),
+  toolsLangFlag: document.getElementById('tools-lang-flag'),
+  toolsLangEnBtn: document.getElementById('tools-lang-en-btn'),
+  toolsLangBnBtn: document.getElementById('tools-lang-bn-btn'),
   idcardForm: document.getElementById('idcard-form'),
   idcardClock1Input: document.getElementById('idcard-clock-1'),
   idcardClock2Input: document.getElementById('idcard-clock-2'),
@@ -141,13 +159,18 @@ const els = {
   toolsNavUpdateDot: document.getElementById('tools-nav-update-dot'),
   bottomNavToolsDot: document.getElementById('bottom-nav-tools-dot'),
   infoDownloadAppBtn: document.getElementById('info-download-app-btn'),
-  infoDownloadAppLabel: document.getElementById('info-download-app-label')
+  infoDownloadAppLabel: document.getElementById('info-download-app-label'),
+  langMenuWrap: document.getElementById('lang-menu-wrap'),
+  langMenuBtn: document.getElementById('lang-menu-btn'),
+  langCurrentCode: document.getElementById('lang-current-code'),
+  langMenuDropdown: document.getElementById('lang-menu-dropdown')
 };
 
 const STORAGE_THEME_KEY = 'pf_portal_theme';
 
 function init() {
   initThemeToggle();
+  initLanguageMenu();
   const brandLogoImg = document.getElementById('brand-logo-img');
   const brandLogoFallback = document.getElementById('brand-logo-fallback');
   if (brandLogoImg && brandLogoFallback) {
@@ -165,7 +188,7 @@ function init() {
 
   state.portalStage = 'search';
   document.body.dataset.stage = 'search';
-  els.labelServiceLength.textContent = 'Service till ' + state.serviceEndDate;
+  els.labelServiceLength.textContent = t('preview.lblServiceTill', { date: state.serviceEndDate });
   syncEndpointVisibility();
 
   els.setupForm.addEventListener('submit', handleSaveEndpoint);
@@ -473,7 +496,7 @@ function updateClockSuggestions() {
     if (state.pfActivatedSet.has(item.clock)) {
       const pfTag = document.createElement('span');
       pfTag.className = 'suggestion-pf-tag';
-      pfTag.textContent = 'PF Member';
+      pfTag.textContent = t('lookup.pfTag');
       btn.appendChild(pfTag);
     }
 
@@ -959,7 +982,7 @@ function syncIdCardSlotToSheet(slot, fields) {
   const badge = slot === 'p1' ? els.idcardReviewP1Badge : els.idcardReviewP2Badge;
   const clockVal = fields.clock && fields.clock.input ? fields.clock.input.value.trim() : '';
   if (badge) {
-    badge.textContent = 'Clock: ' + (clockVal || '—');
+    badge.textContent = t('idcard.clockPrefix') + (clockVal || '—');
   }
 }
 
@@ -1002,7 +1025,7 @@ function setIdCardSharingState(active) {
     els.idcardEditAgainBtn.disabled = active;
   }
   if (els.idcardShareLabel) {
-    els.idcardShareLabel.textContent = active ? 'Preparing PDF...' : 'Share PDF';
+    els.idcardShareLabel.textContent = active ? t('idcard.preparingPdf') : t('idcard.shareBtn');
   }
   if (active) {
     showElement(els.idcardShareSpinner);
@@ -1013,10 +1036,10 @@ function setIdCardSharingState(active) {
 
 async function generateIdCardPdfFile(p1Fields, p2Fields) {
   if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
-    throw new Error('PDF generator is still loading or blocked. Check internet connection and try again.');
+    throw new Error(t('idcard.pdfLibMissing'));
   }
   if (!els.idcardA4Sheet) {
-    throw new Error('ID Card A4 sheet element not found.');
+    throw new Error(t('idcard.sheetMissing'));
   }
 
   if (document.fonts && document.fonts.ready) {
@@ -1145,12 +1168,12 @@ async function handleShareIdCardPdf(p1Fields, p2Fields) {
     setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     showIdCardShareStatus(
       'info',
-      'Direct share is not available in this browser view, so ' + fileName + ' was downloaded instead.'
+      t('idcard.pdfShareFallback', { file: fileName })
     );
   } catch (err) {
     showIdCardShareStatus(
       'error',
-      (err && err.message) || 'Could not generate PDF. Please check your connection and try again.'
+      (err && err.message) || t('idcard.pdfShareErr')
     );
   } finally {
     setIdCardSharingState(false);
@@ -1216,7 +1239,7 @@ function clearNidCameraQueue(slot) {
   if (thumbEl) thumbEl.removeAttribute('src');
   if (queueEl) hideElement(queueEl);
   if (camBtn) camBtn.classList.remove('has-queued-photo');
-  if (camLabel) camLabel.textContent = 'ক্যামেরা';
+  if (camLabel) camLabel.textContent = t('idcard.camBtn');
 }
 
 function queueNidCameraFirstPhoto(slot, file) {
@@ -1235,7 +1258,7 @@ function queueNidCameraFirstPhoto(slot, file) {
   if (thumbEl) thumbEl.src = objectUrl;
   if (queueEl) showElement(queueEl);
   if (camBtn) camBtn.classList.add('has-queued-photo');
-  if (camLabel) camLabel.textContent = '২য় ছবি (১/২)';
+  if (camLabel) camLabel.textContent = t('idcard.camBtnQueued');
 }
 
 function setIdCardNidBusy(slot, busy) {
@@ -1323,10 +1346,11 @@ async function handleNidScanFiles(slot, fileList, fields) {
   }
 
   setIdCardNidBusy(slot, true);
+  const countStr = getCurrentLang() === 'bn' ? toBanglaDigits(files.length) : String(files.length);
   setIdCardNidStatus(
     slot,
     'loading',
-    'এনআইডি কার্ড স্ক্যান করা হচ্ছে (' + toBanglaDigits(files.length) + 'টি ছবি)...'
+    t(files.length === 1 ? 'idcard.scanLoading' : 'idcard.scanLoadingPlural', { count: countStr })
   );
 
   try {
@@ -1360,13 +1384,11 @@ async function handleNidScanFiles(slot, fileList, fields) {
 
       if (!resp.ok || !json || !json.ok) {
         if ((isPureStaticHost || isWorkersDomain) && (resp.status === 404 || resp.status === 405) && (!json || !json.error)) {
-          throw new Error(
-            'স্ট্যাটিক হোস্টিংয়ে এআই এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
-          );
+          throw new Error(t('idcard.scanStaticErr'));
         }
+        const codeStr = getCurrentLang() === 'bn' ? toBanglaDigits(resp.status) : String(resp.status);
         throw new Error(
-          (json && json.error) ||
-            'এনআইডি কার্ড স্ক্যান করা যায়নি (কোড ' + toBanglaDigits(resp.status) + ')। অনুগ্রহ করে হাতে লিখুন।'
+          (json && json.error) || t('idcard.scanHttpErr', { code: codeStr })
         );
       }
 
@@ -1374,15 +1396,13 @@ async function handleNidScanFiles(slot, fileList, fields) {
       scanDiagnostics = json.diagnostics || null;
     } catch (fetchErr) {
       if (isPureStaticHost && fetchErr && fetchErr.name === 'TypeError') {
-        throw new Error(
-          'স্ট্যাটিক হোস্টিংয়ে এআই এনআইডি স্ক্যান চালু নেই। অনুগ্রহ করে হাতে তথ্য লিখুন।'
-        );
+        throw new Error(t('idcard.scanStaticErr'));
       }
       throw fetchErr;
     }
 
     if (!resultData) {
-      throw new Error('এনআইডি ছবি থেকে কোনো তথ্য পাওয়া যায়নি।');
+      throw new Error(t('idcard.scanEmptyErr'));
     }
 
     const UNREADABLE_TEXT_RE =
@@ -1430,14 +1450,14 @@ async function handleNidScanFiles(slot, fileList, fields) {
     if (isValidBanglaName(resultData.name) && fields.name && fields.name.input) {
       cleanNameVal = String(resultData.name).trim();
       fields.name.input.value = cleanNameVal;
-      filledLabels.push('নাম');
+      filledLabels.push(t('idcard.fieldName'));
       nameFilled = true;
     }
     if (resultData.nid && fields.nid && fields.nid.input) {
       const nidDigits = toBanglaDigits(resultData.nid).replace(/[^০-৯]/g, '');
       if (nidDigits.length >= 10) {
         fields.nid.input.value = nidDigits;
-        filledLabels.push('এনআইডি নম্বর');
+        filledLabels.push(t('idcard.fieldNid'));
         nidFilled = true;
       }
     }
@@ -1446,7 +1466,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
       if (isValidBanglaAddress(resultData.address, cleanNameVal)) {
         fields.address.input.value = String(resultData.address).trim();
         fields.address.input.dataset.aiFilled = '1';
-        filledLabels.push('ঠিকানা');
+        filledLabels.push(t('idcard.fieldAddress'));
         addressFilled = true;
       } else if (
         fields.address.input.dataset.aiFilled === '1' &&
@@ -1468,7 +1488,7 @@ async function handleNidScanFiles(slot, fileList, fields) {
         if (hasOption) {
           fields.blood.input.value = bnBlood;
           fields.blood.input.dispatchEvent(new Event('change', { bubbles: true }));
-          filledLabels.push('রক্তের গ্রুপ');
+          filledLabels.push(t('idcard.fieldBlood'));
         }
       }
     }
@@ -1484,54 +1504,54 @@ async function handleNidScanFiles(slot, fileList, fields) {
     const hasNidNow = Boolean(fields.nid && fields.nid.input && fields.nid.input.value.trim());
     const hasAddressNow = Boolean(fields.address && fields.address.input && fields.address.input.value.trim());
 
-    const formatBanglaList = (items) => {
+    const formatLocalizedList = (items) => {
       if (!items || items.length === 0) return '';
       if (items.length === 1) return items[0];
-      return items.slice(0, -1).join(', ') + ' ও ' + items[items.length - 1];
+      return items.slice(0, -1).join(', ') + t('idcard.andJoin') + items[items.length - 1];
     };
 
-    const describeIssueBangla = (issueCode, targetLabel, imageCount) => {
+    const describeIssueLocalized = (issueCode, targetLabel, imageCount, isAddressTarget) => {
       if (issueCode === 'not_nid') {
-        return 'ছবিটি বাংলাদেশের বৈধ এনআইডি কার্ড বলে মনে হচ্ছে না';
+        return t('idcard.issueNotNid');
       }
-      if (issueCode === 'front_only' || (!backPresent && targetLabel === 'ঠিকানা')) {
+      if (issueCode === 'front_only' || (!backPresent && isAddressTarget)) {
         return imageCount === 1
-          ? 'ঠিকানার জন্য এনআইডির পেছনের অংশের ছবি দিন'
-          : 'পেছনের অংশের স্পষ্ট ছবি পাওয়া যায়নি';
+          ? t('idcard.issueNeedBack')
+          : t('idcard.issueUnclearBack');
       }
-      if (issueCode === 'back_only' || (!frontPresent && targetLabel !== 'ঠিকানা')) {
-        return targetLabel + '-এর জন্য এনআইডির সামনের অংশের ছবি দিন';
+      if (issueCode === 'back_only' || (!frontPresent && !isAddressTarget)) {
+        return t('idcard.issueNeedFront', { target: targetLabel });
       }
       if (issueCode === 'blurry') {
-        return targetLabel + ' পড়া যায়নি (ছবি অস্পষ্ট — স্পষ্ট আলোতে আবার দিন)';
+        return t('idcard.issueBlurry', { target: targetLabel });
       }
       if (issueCode === 'glare_or_dark') {
-        return targetLabel + ' পড়া যায়নি (অতিরিক্ত আলো বা ছায়া পড়েছে)';
+        return t('idcard.issueGlare', { target: targetLabel });
       }
       if (issueCode === 'cropped') {
-        return targetLabel + ' পড়া যায়নি (ছবিতে অংশ কাটা পড়েছে)';
+        return t('idcard.issueCropped', { target: targetLabel });
       }
-      if (targetLabel === 'ঠিকানা' && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
-        return 'ঠিকানার জন্য এনআইডির পেছনের অংশের ছবি দিন';
+      if (isAddressTarget && imageCount === 1 && !addressFilled && (nameFilled || nidFilled)) {
+        return t('idcard.issueNeedBack');
       }
-      return targetLabel + ' স্পষ্টভাবে পড়া যায়নি';
+      return t('idcard.issueUnclear', { target: targetLabel });
     };
 
     if (filledLabels.length === 0) {
       const overallIssue = frontIssue !== 'unreadable' ? frontIssue : addressIssue;
       let failMsg = '';
       if (overallIssue === 'not_nid') {
-        failMsg = 'স্ক্যান ব্যর্থ: ছবিটি বাংলাদেশের বৈধ এনআইডি কার্ড বলে মনে হচ্ছে না।';
+        failMsg = t('idcard.scanFailNotNid');
       } else if (overallIssue === 'blurry') {
-        failMsg = 'স্ক্যান ব্যর্থ: ছবি অস্পষ্ট হওয়ায় পড়া যায়নি। স্পষ্ট ছবি দিন।';
+        failMsg = t('idcard.scanFailBlurry');
       } else if (overallIssue === 'glare_or_dark') {
-        failMsg = 'স্ক্যান ব্যর্থ: অতিরিক্ত আলো বা ছায়ার কারণে লেখা পড়া যায়নি।';
+        failMsg = t('idcard.scanFailGlare');
       } else if (overallIssue === 'cropped') {
-        failMsg = 'স্ক্যান ব্যর্থ: কার্ডের অংশ কাটা পড়ায় লেখা পড়া যায়নি।';
+        failMsg = t('idcard.scanFailCropped');
       } else if (overallIssue === 'back_only' && !hasNameNow && !hasNidNow) {
-        failMsg = 'পেছনের ঠিকানা পড়া যায়নি — স্পষ্ট ছবি দিন অথবা সামনের অংশও যোগ করুন।';
+        failMsg = t('idcard.scanFailBackOnly');
       } else {
-        failMsg = 'স্ক্যান ব্যর্থ: লেখা পড়া যায়নি। স্পষ্ট ছবি দিন অথবা হাতে লিখুন।';
+        failMsg = t('idcard.scanFailUnreadable');
       }
       setIdCardNidStatus(slot, 'error', failMsg);
       return;
@@ -1541,35 +1561,35 @@ async function handleNidScanFiles(slot, fileList, fields) {
       setIdCardNidStatus(
         slot,
         'success',
-        'স্ক্যান সম্পন্ন: ' + formatBanglaList(filledLabels) + ' যুক্ত হয়েছে।'
+        t('idcard.scanSuccessAll', { fields: formatLocalizedList(filledLabels) })
       );
       return;
     }
 
     const missingFrontLabels = [];
-    if (!hasNameNow) missingFrontLabels.push('নাম');
-    if (!hasNidNow) missingFrontLabels.push('এনআইডি নম্বর');
+    if (!hasNameNow) missingFrontLabels.push(t('idcard.fieldName'));
+    if (!hasNidNow) missingFrontLabels.push(t('idcard.fieldNid'));
 
     const skipNotes = [];
     if (missingFrontLabels.length > 0) {
-      const frontTarget = formatBanglaList(missingFrontLabels);
-      skipNotes.push(describeIssueBangla(frontIssue, frontTarget, files.length));
+      const frontTarget = formatLocalizedList(missingFrontLabels);
+      skipNotes.push(describeIssueLocalized(frontIssue, frontTarget, files.length, false));
     }
     if (!hasAddressNow) {
-      skipNotes.push(describeIssueBangla(addressIssue, 'ঠিকানা', files.length));
+      skipNotes.push(describeIssueLocalized(addressIssue, t('idcard.fieldAddress'), files.length, true));
     }
 
     setIdCardNidStatus(
       slot,
       'success',
-      'যুক্ত হয়েছে: ' + formatBanglaList(filledLabels) + '।',
-      skipNotes.join('; ') + '।'
+      t('idcard.scanSuccessPartial', { fields: formatLocalizedList(filledLabels) }),
+      skipNotes.join('; ')
     );
   } catch (err) {
     setIdCardNidStatus(
       slot,
       'error',
-      (err && err.message) || 'এনআইডি স্ক্যান ব্যর্থ হয়েছে। অনুগ্রহ করে হাতে লিখুন।'
+      (err && err.message) || t('idcard.scanFailGeneric')
     );
   } finally {
     setIdCardNidBusy(slot, false);
@@ -1601,7 +1621,7 @@ function setPhoneContactPicker(slot, mode, message, choices, fields) {
   if (Array.isArray(choices) && choices.length > 0) {
     const titleEl = document.createElement('div');
     titleEl.className = 'idcard-phone-contact-title';
-    titleEl.textContent = message || 'নম্বর নির্বাচন করুন:';
+    titleEl.textContent = message || t('contact.chooseTitle');
     box.appendChild(titleEl);
 
     const listEl = document.createElement('div');
@@ -1615,7 +1635,7 @@ function setPhoneContactPicker(slot, mode, message, choices, fields) {
         if (fields && fields.phone && fields.phone.input) {
           fields.phone.input.value = num;
           syncIdCardSlotToSheet(slot, fields);
-          setPhoneContactPicker(slot, 'success', 'যুক্ত হয়েছে: ' + num, null, fields);
+          setPhoneContactPicker(slot, 'success', t('contact.selected', { num }), null, fields);
         }
       });
       listEl.appendChild(btn);
@@ -1642,7 +1662,7 @@ async function handlePickPhoneFromContacts(slot, fields) {
     setPhoneContactPicker(
       slot,
       'info',
-      'সরাসরি কন্টাক্ট পিকার কেবল Android Chrome-এ কাজ করে। এখানে নম্বর কপি করে পেস্ট করুন।',
+      t('contact.unsupported'),
       null,
       fields
     );
@@ -1677,7 +1697,7 @@ async function handlePickPhoneFromContacts(slot, fields) {
       setPhoneContactPicker(
         slot,
         'info',
-        'এই কন্টাক্টে কোনো ফোন নম্বর পাওয়া যায়নি।',
+        t('contact.noNumber'),
         null,
         fields
       );
@@ -1691,14 +1711,14 @@ async function handlePickPhoneFromContacts(slot, fields) {
       }
       const label = contactName
         ? contactName + ': ' + uniqueNumbers[0]
-        : 'কন্টাক্ট থেকে যুক্ত: ' + uniqueNumbers[0];
+        : t('contact.added', { num: uniqueNumbers[0] });
       setPhoneContactPicker(slot, 'success', label, null, fields);
       return;
     }
 
     const promptText = contactName
-      ? contactName + ' — নম্বর বাছাই করুন:'
-      : 'কোন নম্বরটি যুক্ত করবেন?';
+      ? t('contact.chooseTitleNamed', { name: contactName })
+      : t('contact.chooseTitle');
     setPhoneContactPicker(slot, 'info', promptText, uniqueNumbers, fields);
   } catch (err) {
     const errName = err && err.name ? String(err.name) : '';
@@ -1706,23 +1726,13 @@ async function handlePickPhoneFromContacts(slot, fields) {
       setPhoneContactPicker(slot, '', '', null, fields);
       return;
     }
-    if (errName === 'SecurityError') {
-      setPhoneContactPicker(
-        slot,
-        'info',
-        'প্রিভিউ ফ্রেম থেকে কন্টাক্টস খোলা যাচ্ছে না — মোবাইল ব্রাউজারে মূল লিংকটি খুলে চেষ্টা করুন।',
-        null,
-        fields
-      );
-    } else {
-      setPhoneContactPicker(
-        slot,
-        'info',
-        'কন্টাক্ট পিকার খোলা যায়নি। অনুগ্রহ করে নম্বর হাতে লিখুন বা পেস্ট করুন।',
-        null,
-        fields
-      );
-    }
+    setPhoneContactPicker(
+      slot,
+      'info',
+      t('contact.cancelled'),
+      null,
+      fields
+    );
     if (fields && fields.phone && fields.phone.input) {
       fields.phone.input.focus();
     }
@@ -1901,7 +1911,7 @@ function initIdCardTool() {
 
     if (!clock1 && !clock2) {
       if (els.idcardErrorText) {
-        els.idcardErrorText.textContent = 'Please enter two Clock Numbers before reviewing.';
+        els.idcardErrorText.textContent = t('idcard.errNeedClock');
       }
       showElement(els.idcardError);
       els.idcardClock1Input.focus();
@@ -1909,7 +1919,7 @@ function initIdCardTool() {
     }
 
     if (generateBtn) generateBtn.disabled = true;
-    if (generateBtnSpan) generateBtnSpan.textContent = 'Checking...';
+    if (generateBtnSpan) generateBtnSpan.textContent = t('idcard.checkingBtn');
 
     try {
       if (state.sheetSyncPromise) {
@@ -1997,7 +2007,7 @@ function initIdCardTool() {
       }
     } finally {
       if (generateBtn) generateBtn.disabled = false;
-      if (generateBtnSpan) generateBtnSpan.textContent = 'Review & Edit';
+      if (generateBtnSpan) generateBtnSpan.textContent = t('idcard.reviewBtn');
     }
   });
 
@@ -2066,8 +2076,8 @@ function initIdCardTool() {
       });
       syncIdCardSlotToSheet('p1', p1Fields);
       syncIdCardSlotToSheet('p2', p2Fields);
-      if (els.idcardReviewP1Badge) els.idcardReviewP1Badge.textContent = 'Clock: —';
-      if (els.idcardReviewP2Badge) els.idcardReviewP2Badge.textContent = 'Clock: —';
+      if (els.idcardReviewP1Badge) els.idcardReviewP1Badge.textContent = t('idcard.clockPrefix') + '—';
+      if (els.idcardReviewP2Badge) els.idcardReviewP2Badge.textContent = t('idcard.clockPrefix') + '—';
       hideElement(els.idcardError);
       hideElement(els.idcardShareStatus);
       hideElement(els.idcardReviewPanel);
@@ -2078,13 +2088,173 @@ function initIdCardTool() {
   }
 }
 
+function applyLanguage(lang) {
+  const normalized = setCurrentLangState(lang);
+  applyDomTranslations();
+
+  if (els.langCurrentCode) {
+    els.langCurrentCode.textContent = normalized === 'bn' ? 'বাং' : 'EN';
+  }
+  document.querySelectorAll('.lang-menu-option[data-lang-choice]').forEach((opt) => {
+    const active = opt.dataset.langChoice === normalized;
+    opt.classList.toggle('is-active', active);
+    opt.setAttribute('aria-checked', active ? 'true' : 'false');
+  });
+
+  if (els.toolsLangFlag) {
+    els.toolsLangFlag.textContent = normalized === 'bn' ? t('tools.lang.bn') : t('tools.lang.en');
+  }
+  document.querySelectorAll('[data-tools-lang]').forEach((btn) => {
+    const active = btn.dataset.toolsLang === normalized;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  syncToolsThemeUI();
+
+  const effectiveEnd =
+    (state.lastLookupData && state.lastLookupData.serviceEndDate) || state.serviceEndDate;
+  if (els.labelServiceLength) {
+    els.labelServiceLength.textContent = t('preview.lblServiceTill', { date: effectiveEnd });
+  }
+  if (els.searchBtnLabel) {
+    els.searchBtnLabel.textContent = state.isSearching
+      ? t('lookup.searchingBtn')
+      : t('lookup.searchBtn');
+  }
+  if (els.confirmSaveLabel) {
+    els.confirmSaveLabel.textContent = state.isSaving
+      ? t('preview.savingBtn')
+      : t('preview.confirmBtn');
+  }
+
+  ['p1', 'p2'].forEach((slot) => {
+    const badge = slot === 'p1' ? els.idcardReviewP1Badge : els.idcardReviewP2Badge;
+    const clockInp = document.getElementById('idcard-edit-' + slot + '-clock');
+    if (badge) {
+      const val = clockInp ? clockInp.value.trim() : '';
+      badge.textContent = t('idcard.clockPrefix') + (val || '—');
+    }
+    const camLabel = document.getElementById('idcard-nid-camera-label-' + slot);
+    if (camLabel) {
+      const hasQueue = Array.isArray(nidCameraQueues[slot]) && nidCameraQueues[slot].length > 0;
+      camLabel.textContent = hasQueue ? t('idcard.camBtnQueued') : t('idcard.camBtn');
+    }
+  });
+
+  renderAndroidAppUpdateUI();
+
+  if (state.portalStage === 'preview' && state.currentRecord) {
+    const lookupPayload = state.lastLookupData || {
+      record: state.currentRecord,
+      alreadySubmitted: state.alreadySubmitted
+    };
+    applyPreviewEligibilityUI(
+      resolveClientEligibility(lookupPayload, state.currentRecord),
+      state.currentRecord
+    );
+  }
+
+  if (els.clockSuggestions && !els.clockSuggestions.classList.contains('hidden')) {
+    updateClockSuggestions();
+  }
+}
+
+function initLanguageMenu() {
+  const initialLang = getSavedLang();
+  applyLanguage(initialLang);
+
+  document.querySelectorAll('[data-tools-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = btn.dataset.toolsLang || 'en';
+      applyLanguage(chosen);
+    });
+  });
+
+  if (!els.langMenuWrap || !els.langMenuBtn || !els.langMenuDropdown) {
+    return;
+  }
+
+  const closeLangMenu = () => {
+    hideElement(els.langMenuDropdown);
+    els.langMenuBtn.setAttribute('aria-expanded', 'false');
+  };
+
+  const toggleLangMenu = () => {
+    const isHidden = els.langMenuDropdown.classList.contains('hidden');
+    if (isHidden) {
+      showElement(els.langMenuDropdown);
+      els.langMenuBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      closeLangMenu();
+    }
+  };
+
+  els.langMenuBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleLangMenu();
+  });
+
+  els.langMenuDropdown.querySelectorAll('[data-lang-choice]').forEach((opt) => {
+    opt.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const chosen = opt.dataset.langChoice || 'en';
+      applyLanguage(chosen);
+      closeLangMenu();
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!els.langMenuWrap.contains(event.target)) {
+      closeLangMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !els.langMenuDropdown.classList.contains('hidden')) {
+      closeLangMenu();
+    }
+  });
+}
+
+function syncToolsThemeUI() {
+  const isDark = document.documentElement.classList.contains('dark');
+  if (els.toolsThemeAvatar) {
+    els.toolsThemeAvatar.classList.toggle('is-dark', isDark);
+  }
+  if (els.toolsThemeAvatarSun) {
+    els.toolsThemeAvatarSun.classList.toggle('hidden', isDark);
+  }
+  if (els.toolsThemeAvatarMoon) {
+    els.toolsThemeAvatarMoon.classList.toggle('hidden', !isDark);
+  }
+  if (els.toolsThemeFlag) {
+    els.toolsThemeFlag.textContent = isDark ? t('tools.theme.dark') : t('tools.theme.light');
+  }
+  if (els.toolsThemeLightBtn) {
+    els.toolsThemeLightBtn.classList.toggle('is-active', !isDark);
+    els.toolsThemeLightBtn.setAttribute('aria-pressed', !isDark ? 'true' : 'false');
+  }
+  if (els.toolsThemeDarkBtn) {
+    els.toolsThemeDarkBtn.classList.toggle('is-active', isDark);
+    els.toolsThemeDarkBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  }
+}
+
 function initThemeToggle() {
-  const applyTheme = (isDark) => {
+  const applyTheme = (isDark, persist = false) => {
     document.documentElement.classList.toggle('dark', isDark);
     if (els.themeIconMoon) els.themeIconMoon.classList.toggle('hidden', isDark);
     if (els.themeIconSun) els.themeIconSun.classList.toggle('hidden', !isDark);
     if (els.themeToggleBtn) {
       els.themeToggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    }
+    syncToolsThemeUI();
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
+      } catch (_) {
+        // Ignore storage write errors
+      }
     }
   };
 
@@ -2094,19 +2264,21 @@ function initThemeToggle() {
   } catch (_) {
     // Ignore storage access restrictions
   }
-  applyTheme(savedTheme === 'dark');
+  applyTheme(savedTheme === 'dark', false);
 
   if (els.themeToggleBtn) {
     els.themeToggleBtn.addEventListener('click', () => {
       const nextDark = !document.documentElement.classList.contains('dark');
-      applyTheme(nextDark);
-      try {
-        localStorage.setItem(STORAGE_THEME_KEY, nextDark ? 'dark' : 'light');
-      } catch (_) {
-        // Ignore storage write errors
-      }
+      applyTheme(nextDark, true);
     });
   }
+
+  document.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextDark = btn.dataset.themeChoice === 'dark';
+      applyTheme(nextDark, true);
+    });
+  });
 }
 
 function canGoBackInPortal() {
@@ -2410,13 +2582,12 @@ async function handleSaveEndpoint(event) {
   const candidate = els.setupUrlInput.value.trim();
 
   if (!isValidAppsScriptUrl(candidate)) {
-    els.setupFeedback.textContent =
-      'Please enter a valid Google Apps Script Web App URL starting with https://script.google.com/ and ending with /exec.';
+    els.setupFeedback.textContent = t('setup.invalidUrl');
     showElement(els.setupFeedback);
     return;
   }
 
-  els.setupFeedback.textContent = 'Checking connection...';
+  els.setupFeedback.textContent = t('setup.checking');
   showElement(els.setupFeedback);
 
   try {
@@ -2438,16 +2609,13 @@ async function handleSaveEndpoint(event) {
 
     if (data.serviceEndDate) {
       state.serviceEndDate = data.serviceEndDate;
-      els.labelServiceLength.textContent = 'Service till ' + data.serviceEndDate;
+      els.labelServiceLength.textContent = t('preview.lblServiceTill', { date: data.serviceEndDate });
     }
 
-    els.setupFeedback.textContent = 'Connected successfully.';
+    els.setupFeedback.textContent = t('setup.connected');
     syncEndpointVisibility();
   } catch (err) {
-    els.setupFeedback.textContent =
-      'Could not connect to that Web App URL. Verify it is deployed as "Execute as: Me" and "Who has access: Anyone". (' +
-      err.message +
-      ')';
+    els.setupFeedback.textContent = t('setup.errConnect', { msg: err.message });
   }
 }
 
@@ -2467,14 +2635,14 @@ async function performLookup(clock) {
   hideElement(els.submitError);
 
   if (!clock) {
-    showLookupError('Please enter a Clock Number before searching.');
+    showLookupError(t('lookup.errEmpty'));
     els.clockInput.focus();
     return;
   }
 
   const apiUrl = getConfiguredUrl();
   if (!apiUrl) {
-    showLookupError('Please connect your Google Apps Script Web App URL above first.');
+    showLookupError(t('lookup.errNoUrl'));
     showElement(els.setupCard);
     els.setupUrlInput.focus();
     return;
@@ -2498,13 +2666,14 @@ async function performLookup(clock) {
     });
 
     if (!data || data.ok !== true || !data.record) {
-      const msg = (data && data.message) || 'Clock Number not found.';
+      const msg = (data && data.message) || t('lookup.errNotFound');
       showLookupError(msg);
       return;
     }
 
     state.currentClock = data.record.clock || clock;
     state.currentRecord = data.record;
+    state.lastLookupData = data;
     state.alreadySubmitted = Boolean(data.alreadySubmitted);
     if (data.serviceEndDate) {
       state.serviceEndDate = data.serviceEndDate;
@@ -2512,9 +2681,7 @@ async function performLookup(clock) {
 
     renderPreview(data);
   } catch (err) {
-    showLookupError(
-      'Unable to look up Clock Number right now. Please check your internet connection and try again.'
-    );
+    showLookupError(t('lookup.errNetwork'));
     console.error('Lookup error:', err);
   } finally {
     setSearchingState(false);
@@ -2529,20 +2696,20 @@ function applyPreviewEligibilityUI(eligibility, rec) {
 
   if (isPfMember) {
     if (els.previewTitle) {
-      els.previewTitle.textContent = 'Provident Fund Member Verified';
+      els.previewTitle.textContent = t('preview.titleMember');
     }
     if (els.previewDesc) {
-      els.previewDesc.textContent = 'Active Provident Fund record confirmed for this employee.';
+      els.previewDesc.textContent = t('preview.descMember');
     }
     if (els.pfMemberBannerText) {
-      const nameText = String((rec && rec.name) || '').trim() || 'Employee';
+      const nameText = String((rec && rec.name) || '').trim() || t('preview.employeeFallback');
       els.pfMemberBannerText.replaceChildren();
-      els.pfMemberBannerText.appendChild(document.createTextNode('Dear '));
+      els.pfMemberBannerText.appendChild(document.createTextNode(t('preview.pfMemberPrefix')));
       const strongName = document.createElement('strong');
       strongName.textContent = nameText;
       els.pfMemberBannerText.appendChild(strongName);
       els.pfMemberBannerText.appendChild(
-        document.createTextNode(', you are already an active Provident Fund member — no application needed.')
+        document.createTextNode(t('preview.pfMemberSuffix'))
       );
     }
     showElement(els.pfMemberBanner);
@@ -2565,10 +2732,10 @@ function applyPreviewEligibilityUI(eligibility, rec) {
 
   if (!canSubmit) {
     if (els.previewTitle) {
-      els.previewTitle.textContent = 'Employee Record Summary';
+      els.previewTitle.textContent = t('preview.titleSummary');
     }
     if (els.previewDesc) {
-      els.previewDesc.textContent = 'Review the eligibility status below or return home.';
+      els.previewDesc.textContent = t('preview.descSummary');
     }
     els.duplicateWarning.classList.add(eligibility.bannerClass || 'status-warning');
     els.duplicateWarningText.textContent = eligibility.message || '';
@@ -2578,10 +2745,10 @@ function applyPreviewEligibilityUI(eligibility, rec) {
     els.confirmSaveBtn.disabled = true;
   } else {
     if (els.previewTitle) {
-      els.previewTitle.textContent = 'Confirm Provident Fund Details';
+      els.previewTitle.textContent = t('preview.title');
     }
     if (els.previewDesc) {
-      els.previewDesc.textContent = 'Read-only record. Check details and tap Confirm & Save.';
+      els.previewDesc.textContent = t('preview.desc');
     }
     hideElement(els.duplicateWarning);
     showElement(els.previewActionBar);
@@ -2599,7 +2766,9 @@ function renderPreview(data) {
   els.valRank.textContent = rec.rank || '';
   els.valEffectiveDate.textContent = rec.effectiveDate || '';
   els.valJoiningDate.textContent = rec.joiningDate || '';
-  els.labelServiceLength.textContent = 'Service till ' + (data.serviceEndDate || state.serviceEndDate);
+  els.labelServiceLength.textContent = t('preview.lblServiceTill', {
+    date: data.serviceEndDate || state.serviceEndDate
+  });
   els.valServiceLength.textContent = rec.serviceLength || '';
 
   const eligibility = resolveClientEligibility(data, rec);
@@ -2619,14 +2788,12 @@ function resolveClientEligibility(data, rec) {
     state.pfActivatedLoaded && state.pfActivatedSet.has(String(rec.clock || '').trim());
 
   if (data.eligibilityStatus === 'ALREADY_PF_MEMBER' || data.isPfMember || isClientPfMember) {
-    const memberName = String((rec && rec.name) || '').trim() || 'Employee';
+    const memberName = String((rec && rec.name) || '').trim() || t('preview.employeeFallback');
     return {
       canSubmit: false,
       isPfMember: true,
       bannerClass: 'status-info',
-      message:
-        data.eligibilityMessage ||
-        'Dear ' + memberName + ', you are already an active Provident Fund member.'
+      message: t('elig.alreadyMember', { name: memberName })
     };
   }
 
@@ -2636,13 +2803,7 @@ function resolveClientEligibility(data, rec) {
       canSubmit: false,
       isPfMember: false,
       bannerClass: 'status-warning',
-      message:
-        data.eligibilityMessage ||
-        'Clock Number "' +
-          rec.clock +
-          '" has already been submitted' +
-          slText +
-          '. Duplicate submissions are not allowed.'
+      message: t('elig.duplicate', { clock: rec.clock, sl: slText })
     };
   }
 
@@ -2651,9 +2812,7 @@ function resolveClientEligibility(data, rec) {
       canSubmit: false,
       isPfMember: false,
       bannerClass: 'status-warning',
-      message:
-        data.eligibilityMessage ||
-        'Available information shown only. Joining date was not found, so submission is disabled.'
+      message: t('elig.missingJoining')
     };
   }
 
@@ -2667,11 +2826,7 @@ function resolveClientEligibility(data, rec) {
       canSubmit: false,
       isPfMember: false,
       bannerClass: 'status-error',
-      message:
-        data.eligibilityMessage ||
-        'Your service length is ' +
-          rec.serviceLength +
-          ' (less than 1 year). You are not yet eligible for Provident Fund inclusion.'
+      message: t('elig.notEligibleService', { len: rec.serviceLength })
     };
   }
 
@@ -2680,7 +2835,7 @@ function resolveClientEligibility(data, rec) {
       canSubmit: false,
       isPfMember: false,
       bannerClass: 'status-warning',
-      message: data.eligibilityMessage || 'Submission is currently disabled for this record.'
+      message: data.eligibilityMessage || t('elig.disabled')
     };
   }
 
@@ -2699,7 +2854,7 @@ async function handleConfirmSave() {
 
   const apiUrl = getConfiguredUrl();
   if (!apiUrl) {
-    showSubmitError('Google Apps Script Web App URL is missing.');
+    showSubmitError(t('submit.errNoUrl'));
     return;
   }
 
@@ -2713,7 +2868,7 @@ async function handleConfirmSave() {
     });
 
     if (!data || data.ok !== true) {
-      const message = (data && data.message) || 'Submission failed. Please try again.';
+      const message = (data && data.message) || t('submit.errFailed');
       const blockingCodes = [
         'DUPLICATE',
         'ALREADY_PF_MEMBER',
@@ -2744,9 +2899,7 @@ async function handleConfirmSave() {
 
     renderSuccess(data);
   } catch (err) {
-    showSubmitError(
-      'Network error while saving your submission. Please verify whether it was recorded before retrying.'
-    );
+    showSubmitError(t('submit.errNetwork'));
     console.error('Submit error:', err);
   } finally {
     setSavingState(false);
@@ -2773,6 +2926,7 @@ function renderSuccess(data) {
 function resetToSearch() {
   state.currentClock = '';
   state.currentRecord = null;
+  state.lastLookupData = null;
   state.canSubmit = false;
   state.alreadySubmitted = false;
 
@@ -2789,10 +2943,10 @@ function resetToSearch() {
   showElement(els.itemJoiningDate);
   showElement(els.itemServiceLength);
   if (els.previewTitle) {
-    els.previewTitle.textContent = 'Confirm Provident Fund Details';
+    els.previewTitle.textContent = t('preview.title');
   }
   if (els.previewDesc) {
-    els.previewDesc.textContent = 'Read-only record. Check details and tap Confirm & Save.';
+    els.previewDesc.textContent = t('preview.desc');
   }
   showElement(els.previewActionBar);
   hideElement(els.previewAltActions);
@@ -2835,7 +2989,7 @@ function setSearchingState(active) {
   state.isSearching = active;
   els.searchBtn.disabled = active;
   els.clockInput.disabled = active;
-  els.searchBtnLabel.textContent = active ? 'Searching...' : 'Search';
+  els.searchBtnLabel.textContent = active ? t('lookup.searchingBtn') : t('lookup.searchBtn');
   if (active) {
     showElement(els.lookupLoading);
   } else {
@@ -2847,7 +3001,7 @@ function setSavingState(active) {
   state.isSaving = active;
   els.confirmSaveBtn.disabled = active || !state.canSubmit;
   els.cancelBtn.disabled = active;
-  els.confirmSaveLabel.textContent = active ? 'Saving...' : 'Confirm & Save';
+  els.confirmSaveLabel.textContent = active ? t('preview.savingBtn') : t('preview.confirmBtn');
   if (active) {
     showElement(els.confirmSaveSpinner);
   } else {
@@ -2901,7 +3055,7 @@ const appEnvState = {
   latestVersionCode: 0,
   apkUrl: DEFAULT_APK_DOWNLOAD_URL,
   checkedOnce: false,
-  lastStatusText: ''
+  lastOutcome: ''
 };
 
 function detectAndroidAppContext() {
@@ -3011,13 +3165,13 @@ function renderAndroidAppUpdateUI() {
   if (!appEnvState.isApp) {
     hideElement(els.appUpdateBanner);
     setToolsAppAvatarState('app');
-    setToolsAppFlag('Mobile App', 'app');
+    setToolsAppFlag(t('tools.app.flag'), 'app');
     return;
   }
 
   const installedLabel = appEnvState.versionName
     ? 'v' + appEnvState.versionName
-    : 'Installed';
+    : t('tools.app.installed');
 
   if (els.toolsDownloadAppLink) {
     els.toolsDownloadAppLink.removeAttribute('download');
@@ -3025,19 +3179,18 @@ function renderAndroidAppUpdateUI() {
 
   if (appEnvState.checking) {
     setToolsAppAvatarState('app');
-    setToolsAppFlag('Checking', 'app');
-    if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
+    setToolsAppFlag(t('tools.app.flagChecking'), 'app');
+    if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = t('tools.app.titleUpdates');
     if (els.toolsAppCardSub) {
-      els.toolsAppCardSub.textContent =
-        'Checking for app updates... (Current: ' + installedLabel + ')';
+      els.toolsAppCardSub.textContent = t('tools.app.subChecking', { cur: installedLabel });
     }
     if (els.toolsAppCardBtn) {
       els.toolsAppCardBtn.classList.remove('btn-primary');
       els.toolsAppCardBtn.classList.add('btn-mint-outline');
     }
-    if (els.toolsAppCardBtnLabel) els.toolsAppCardBtnLabel.textContent = 'Checking...';
+    if (els.toolsAppCardBtnLabel) els.toolsAppCardBtnLabel.textContent = t('tools.app.btnChecking');
     if (els.infoDownloadAppLabel) {
-      els.infoDownloadAppLabel.textContent = 'Checking Update...';
+      els.infoDownloadAppLabel.textContent = t('tools.app.infoChecking');
     }
     return;
   }
@@ -3045,35 +3198,33 @@ function renderAndroidAppUpdateUI() {
   if (appEnvState.updateAvailable && appEnvState.latestVersionName) {
     const nextLabel = 'v' + appEnvState.latestVersionName;
     setToolsAppAvatarState('update');
-    setToolsAppFlag('Update Ready', 'update');
+    setToolsAppFlag(t('tools.app.flagReady'), 'update');
 
     if (els.toolsDownloadAppLink) {
       els.toolsDownloadAppLink.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
     }
     if (els.toolsAppCardTitle) {
-      els.toolsAppCardTitle.textContent = 'Update App (' + nextLabel + ')';
+      els.toolsAppCardTitle.textContent = t('tools.app.titleUpdateVer', { ver: nextLabel });
     }
     if (els.toolsAppCardSub) {
-      els.toolsAppCardSub.textContent =
-        'A new version (' +
-        nextLabel +
-        ') is ready to install. Your version: ' +
-        installedLabel +
-        '.';
+      els.toolsAppCardSub.textContent = t('tools.app.subUpdateVer', {
+        ver: nextLabel,
+        cur: installedLabel
+      });
     }
     if (els.toolsAppCardBtn) {
       els.toolsAppCardBtn.classList.remove('btn-mint-outline');
       els.toolsAppCardBtn.classList.add('btn-primary');
     }
     if (els.toolsAppCardBtnLabel) {
-      els.toolsAppCardBtnLabel.textContent = 'Update to ' + nextLabel;
+      els.toolsAppCardBtnLabel.textContent = t('tools.app.btnUpdateVer', { ver: nextLabel });
     }
 
     if (els.infoDownloadAppBtn) {
       els.infoDownloadAppBtn.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
     }
     if (els.infoDownloadAppLabel) {
-      els.infoDownloadAppLabel.textContent = 'Update App (' + nextLabel + ')';
+      els.infoDownloadAppLabel.textContent = t('tools.app.titleUpdateVer', { ver: nextLabel });
     }
 
     let dismissedCode = 0;
@@ -3085,11 +3236,10 @@ function renderAndroidAppUpdateUI() {
 
     if (els.appUpdateBanner && dismissedCode !== appEnvState.latestVersionCode) {
       if (els.appUpdateBannerTitle) {
-        els.appUpdateBannerTitle.textContent = 'App Update Available (' + nextLabel + ')';
+        els.appUpdateBannerTitle.textContent = t('update.titleVer', { ver: nextLabel });
       }
       if (els.appUpdateBannerSub) {
-        els.appUpdateBannerSub.textContent =
-          'New version ready (Current: ' + installedLabel + '). Tap Update Now.';
+        els.appUpdateBannerSub.textContent = t('update.subVer', { cur: installedLabel });
       }
       if (els.appUpdateBannerBtn) {
         els.appUpdateBannerBtn.href = appEnvState.apkUrl || DEFAULT_APK_DOWNLOAD_URL;
@@ -3101,23 +3251,31 @@ function renderAndroidAppUpdateUI() {
 
   hideElement(els.appUpdateBanner);
   setToolsAppAvatarState('ok');
-  setToolsAppFlag('Up to Date', 'ok');
+  setToolsAppFlag(t('tools.app.flagOk'), 'ok');
 
-  if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = 'App Updates';
+  const errCurLabel = 'v' + (appEnvState.versionName || '1.0');
+  let statusMessage = t('tools.app.subUpToDate', { cur: installedLabel });
+  if (appEnvState.lastOutcome === 'upToDateManual') {
+    statusMessage = t('tools.app.subUpToDateManual', { cur: installedLabel });
+  } else if (appEnvState.lastOutcome === 'errCheck') {
+    statusMessage = t('tools.app.subErrCheck', { cur: errCurLabel });
+  } else if (appEnvState.lastOutcome === 'errNet') {
+    statusMessage = t('tools.app.subErrNet', { cur: errCurLabel });
+  }
+
+  if (els.toolsAppCardTitle) els.toolsAppCardTitle.textContent = t('tools.app.titleUpdates');
   if (els.toolsAppCardSub) {
-    els.toolsAppCardSub.textContent =
-      appEnvState.lastStatusText ||
-      'Your app is up to date (' + installedLabel + '). Tap to check again.';
+    els.toolsAppCardSub.textContent = statusMessage;
   }
   if (els.toolsAppCardBtn) {
     els.toolsAppCardBtn.classList.remove('btn-primary');
     els.toolsAppCardBtn.classList.add('btn-mint-outline');
   }
   if (els.toolsAppCardBtnLabel) {
-    els.toolsAppCardBtnLabel.textContent = 'Check for Updates';
+    els.toolsAppCardBtnLabel.textContent = t('tools.app.btnCheck');
   }
   if (els.infoDownloadAppLabel) {
-    els.infoDownloadAppLabel.textContent = 'Check Updates (' + installedLabel + ')';
+    els.infoDownloadAppLabel.textContent = t('tools.app.infoCheckVer', { cur: installedLabel });
   }
 }
 
@@ -3184,29 +3342,18 @@ async function checkForAppUpdate(options) {
 
       if (latestCode > appEnvState.versionCode) {
         appEnvState.updateAvailable = true;
-        appEnvState.lastStatusText = '';
+        appEnvState.lastOutcome = '';
       } else {
         appEnvState.updateAvailable = false;
-        const installedLabel = appEnvState.versionName
-          ? 'v' + appEnvState.versionName
-          : 'latest';
-        appEnvState.lastStatusText = manual
-          ? 'Your app is up to date (' + installedLabel + ').'
-          : 'Your app is up to date (' + installedLabel + '). Tap to check again.';
+        appEnvState.lastOutcome = manual ? 'upToDateManual' : 'upToDateAuto';
       }
     } else {
       appEnvState.checkedOnce = true;
-      appEnvState.lastStatusText =
-        'Current version: v' +
-        (appEnvState.versionName || '1.0') +
-        ' · Could not check right now. Tap to try again.';
+      appEnvState.lastOutcome = 'errCheck';
     }
   } catch (_) {
     appEnvState.checkedOnce = true;
-    appEnvState.lastStatusText =
-      'Current version: v' +
-      (appEnvState.versionName || '1.0') +
-      ' · No connection. Tap to try again.';
+    appEnvState.lastOutcome = 'errNet';
   } finally {
     appEnvState.checking = false;
     renderAndroidAppUpdateUI();

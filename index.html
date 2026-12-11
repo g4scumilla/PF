@@ -42,8 +42,8 @@
             </span>
           </span>
           <span class="brand-text-group">
-            <span class="brand-header-title">G4S Cumilla Branch</span>
-            <span class="brand-header-sub">44/A, Judge Court Road, Cumilla -3500</span>
+            <span class="brand-header-title" data-i18n="brand.title">G4S Cumilla Branch</span>
+            <span class="brand-header-sub" data-i18n="brand.sub">44/A, Judge Court Road, Cumilla -3500</span>
           </span>
         </a>
 
@@ -53,14 +53,14 @@
               <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
-            <span>Home</span>
+            <span data-i18n="nav.home">Home</span>
           </a>
-          <button type="button" class="nav-link nav-link-btn is-disabled" data-nav-back aria-label="Go back">
+          <button type="button" class="nav-link nav-link-btn is-disabled" data-nav-back data-i18n-aria-label="nav.backAria" aria-label="Go back">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
               <path d="M19 12H5"></path>
               <path d="m12 19-7-7 7-7"></path>
             </svg>
-            <span>Back</span>
+            <span data-i18n="nav.back">Back</span>
           </button>
           <button type="button" class="nav-link nav-link-btn" data-open-portal-info>
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -68,15 +68,59 @@
               <path d="M12 16v-4"></path>
               <path d="M12 8h.01"></path>
             </svg>
-            <span>Info</span>
+            <span data-i18n="nav.info">Info</span>
           </button>
         </nav>
 
         <div class="topbar-actions">
+          <!-- Compact Bordered EN / BN Language Menu -->
+          <div id="lang-menu-wrap" class="lang-menu-wrap">
+            <button
+              type="button"
+              id="lang-menu-btn"
+              class="btn-topbar-lang"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="lang-menu-dropdown"
+              aria-label="Language EN / বাংলা"
+              title="English / বাংলা"
+            >
+              <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M2 12h20"></path>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span id="lang-current-code">EN</span>
+              <svg class="lang-caret-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </button>
+
+            <div id="lang-menu-dropdown" class="lang-menu-dropdown hidden" role="menu" aria-label="Select language">
+              <div class="lang-menu-kicker" data-i18n="nav.langLabel">Language</div>
+              <button type="button" class="lang-menu-option is-active" data-lang-choice="en" role="menuitemradio" aria-checked="true">
+                <span class="lang-opt-left">
+                  <span class="lang-opt-code">EN</span>
+                  <span class="lang-opt-name">English</span>
+                </span>
+                <svg class="lang-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              </button>
+              <button type="button" class="lang-menu-option" data-lang-choice="bn" role="menuitemradio" aria-checked="false">
+                <span class="lang-opt-left">
+                  <span class="lang-opt-code">BN</span>
+                  <span class="lang-opt-name">বাংলা</span>
+                </span>
+                <svg class="lang-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              </button>
+            </div>
+          </div>
+
           <button
             type="button"
             id="theme-toggle-btn"
             class="btn-topbar-icon"
+            data-i18n-aria-label="nav.themeAria"
+            data-i18n-title="nav.themeTitle"
             aria-label="Toggle dark mode"
             title="Switch Light / Dark Mode"
           >
@@ -100,12 +144,13 @@
             href="#tools"
             id="tools-menu-btn"
             class="btn-topbar"
+            data-i18n-aria-label="nav.toolsAria"
             aria-label="Open Tools page"
           >
             <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
               <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
             </svg>
-            <span>Tools</span>
+            <span data-i18n="nav.tools">Tools</span>
             <span id="tools-nav-update-dot" class="nav-update-dot hidden" aria-hidden="true"></span>
           </a>
         </div>
@@ -119,11 +164,11 @@
                 <path d="m3 11 18-5v12L3 14v-3z"></path>
                 <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path>
               </svg>
-              <span>Notice</span>
+              <span data-i18n="notice.badge">Notice</span>
             </div>
             <div class="notice-marquee">
-              <p class="notice-track" lang="bn">
-                Tools মেনু থেকে PF Inclusion ফর্মটি ডাউনলোড করা যাবে। &nbsp;&bull;&nbsp; G4S আই ডি কার্ডের এপ্লিকেশন মডিউল যোগ করা হয়েছে।
+              <p class="notice-track" data-i18n="notice.text">
+                Download the PF Inclusion form from the Tools menu. &nbsp;&bull;&nbsp; G4S ID Card Application module has been added.
               </p>
             </div>
           </div>
@@ -144,10 +189,10 @@
           </span>
           <div class="app-update-copy">
             <div class="app-update-title-row">
-              <span class="menu-flag menu-flag-update">Update</span>
-              <strong id="app-update-banner-title" class="app-update-title">App Update Available</strong>
+              <span class="menu-flag menu-flag-update" data-i18n="update.flag">Update</span>
+              <strong id="app-update-banner-title" class="app-update-title" data-i18n="update.title">App Update Available</strong>
             </div>
-            <span id="app-update-banner-sub" class="app-update-sub">A newer version of the Android app is ready.</span>
+            <span id="app-update-banner-sub" class="app-update-sub" data-i18n="update.sub">A newer version of the Android app is ready.</span>
           </div>
         </div>
         <div class="app-update-actions">
@@ -158,9 +203,9 @@
             rel="noopener noreferrer"
             class="btn btn-primary btn-compact app-update-now-btn"
           >
-            <span>Update Now</span>
+            <span data-i18n="update.btn">Update Now</span>
           </a>
-          <button type="button" id="app-update-dismiss-btn" class="app-update-dismiss-btn" aria-label="Dismiss update notice">&times;</button>
+          <button type="button" id="app-update-dismiss-btn" class="app-update-dismiss-btn" data-i18n-aria-label="update.dismissAria" aria-label="Dismiss update notice">&times;</button>
         </div>
       </section>
 
@@ -174,8 +219,8 @@
               </svg>
             </div>
             <div>
-              <h1 id="tools-page-title" class="card-title">Tools</h1>
-              <p class="card-desc">Choose an option below to get started.</p>
+              <h1 id="tools-page-title" class="card-title" data-i18n="tools.title">Tools</h1>
+              <p class="card-desc" data-i18n="tools.desc">Choose an option below to get started.</p>
             </div>
           </div>
         </div>
@@ -189,7 +234,7 @@
               <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
               <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
             </svg>
-            <span>Branch Operations</span>
+            <span data-i18n="tools.kicker">Branch Operations</span>
           </div>
 
           <div class="tools-feature-grid">
@@ -210,14 +255,14 @@
                 </div>
                 <div class="tools-card-heading-group">
                   <div class="tools-card-title-row">
-                    <h3 class="tools-card-title">ID Card Application Form</h3>
-                    <span class="menu-flag menu-flag-new">New</span>
+                    <h3 class="tools-card-title" data-i18n="tools.idcard.title">ID Card Application Form</h3>
+                    <span class="menu-flag menu-flag-new" data-i18n="tools.idcard.flag">New</span>
                   </div>
-                  <p class="tools-card-sub">Fill ID card forms by Clock No &amp; NID scan.</p>
+                  <p class="tools-card-sub" data-i18n="tools.idcard.sub">Fill ID card forms by Clock No &amp; NID scan.</p>
                 </div>
               </div>
               <span class="btn btn-primary btn-compact tools-get-started-btn">
-                <span>Open Form</span>
+                <span data-i18n="tools.idcard.btn">Open Form</span>
                 <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>
               </span>
             </a>
@@ -238,14 +283,14 @@
                 </div>
                 <div class="tools-card-heading-group">
                   <div class="tools-card-title-row">
-                    <h3 class="tools-card-title">Download Official Form</h3>
-                    <span class="menu-flag menu-flag-form">Form</span>
+                    <h3 class="tools-card-title" data-i18n="tools.form.title">Download Official Form</h3>
+                    <span class="menu-flag menu-flag-form" data-i18n="tools.form.flag">Form</span>
                   </div>
-                  <p class="tools-card-sub">Printable Provident Fund inclusion form.</p>
+                  <p class="tools-card-sub" data-i18n="tools.form.sub">Printable Provident Fund inclusion form.</p>
                 </div>
               </div>
               <span class="btn btn-mint-outline btn-compact tools-get-started-btn">
-                <span>View Form</span>
+                <span data-i18n="tools.form.btn">View Form</span>
                 <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>
               </span>
             </a>
@@ -273,14 +318,14 @@
                 </div>
                 <div class="tools-card-heading-group">
                   <div class="tools-card-title-row">
-                    <h3 id="tools-app-card-title" class="tools-card-title">Download App</h3>
-                    <span id="tools-app-card-flag" class="menu-flag menu-flag-app">Mobile App</span>
+                    <h3 id="tools-app-card-title" class="tools-card-title" data-i18n="tools.app.title">Download App</h3>
+                    <span id="tools-app-card-flag" class="menu-flag menu-flag-app" data-i18n="tools.app.flag">Mobile App</span>
                   </div>
-                  <p id="tools-app-card-sub" class="tools-card-sub">Install G4S Cumilla app on your Android phone.</p>
+                  <p id="tools-app-card-sub" class="tools-card-sub" data-i18n="tools.app.sub">Install G4S Cumilla app on your Android phone.</p>
                 </div>
               </div>
               <span id="tools-app-card-btn" class="btn btn-mint-outline btn-compact tools-get-started-btn">
-                <span id="tools-app-card-btn-label">Download App</span>
+                <span id="tools-app-card-btn-label" data-i18n="tools.app.btn">Download App</span>
                 <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               </span>
             </a>
@@ -302,17 +347,116 @@
                 </div>
                 <div class="tools-card-heading-group">
                   <div class="tools-card-title-row">
-                    <h3 class="tools-card-title">Attendance Report</h3>
-                    <span class="menu-flag menu-flag-upcoming">Upcoming</span>
+                    <h3 class="tools-card-title" data-i18n="tools.att.title">Attendance Report</h3>
+                    <span class="menu-flag menu-flag-upcoming" data-i18n="tools.att.flag">Upcoming</span>
                   </div>
-                  <p class="tools-card-sub">Monthly duty &amp; attendance summary for branch staff.</p>
+                  <p class="tools-card-sub" data-i18n="tools.att.sub">Monthly duty &amp; attendance summary for branch staff.</p>
                 </div>
               </div>
               <span class="btn btn-upcoming-outline btn-compact tools-get-started-btn">
-                <span>Preview Info</span>
+                <span data-i18n="tools.att.btn">Preview Info</span>
                 <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>
               </span>
             </a>
+          </div>
+
+          <div class="tools-section-kicker tools-section-kicker-spaced">
+            <svg class="tools-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span data-i18n="tools.prefsKicker">Display &amp; Language</span>
+          </div>
+
+          <div class="tools-feature-grid">
+            <!-- Preference Menu 1: Theme -->
+            <div id="tools-theme-card" class="tools-feature-card tools-card-static">
+              <div class="tools-op-row">
+                <div id="tools-theme-avatar" class="tools-card-icon-wrap tools-icon-theme" aria-hidden="true">
+                  <svg id="tools-theme-avatar-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2"></path>
+                    <path d="M12 20v2"></path>
+                    <path d="m4.93 4.93 1.41 1.41"></path>
+                    <path d="m17.66 17.66 1.41 1.41"></path>
+                    <path d="M2 12h2"></path>
+                    <path d="M20 12h2"></path>
+                    <path d="m6.34 17.66-1.41 1.41"></path>
+                    <path d="m19.07 4.93-1.41 1.41"></path>
+                  </svg>
+                  <svg id="tools-theme-avatar-moon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                  </svg>
+                  <span class="tools-avatar-badge tools-avatar-badge-theme" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2"/></svg>
+                  </span>
+                </div>
+                <div class="tools-card-heading-group">
+                  <div class="tools-card-title-row">
+                    <h3 class="tools-card-title" data-i18n="tools.theme.title">Theme</h3>
+                    <span id="tools-theme-flag" class="menu-flag menu-flag-form" data-i18n="tools.theme.light">Light</span>
+                  </div>
+                  <p class="tools-card-sub" data-i18n="tools.theme.sub">Switch between Light and Dark appearance.</p>
+                </div>
+              </div>
+              <div class="tools-choice-row" role="group" data-i18n-aria-label="tools.theme.title" aria-label="Theme">
+                <button type="button" id="tools-theme-light-btn" class="tools-choice-btn is-active" data-theme-choice="light" aria-pressed="true">
+                  <svg class="tools-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"></circle>
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                  </svg>
+                  <span data-i18n="tools.theme.light">Light</span>
+                </button>
+                <button type="button" id="tools-theme-dark-btn" class="tools-choice-btn" data-theme-choice="dark" aria-pressed="false">
+                  <svg class="tools-choice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                  </svg>
+                  <span data-i18n="tools.theme.dark">Dark</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Preference Menu 2: Language -->
+            <div id="tools-language-card" class="tools-feature-card tools-card-static">
+              <div class="tools-op-row">
+                <div class="tools-card-icon-wrap tools-icon-lang" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M3.6 9h16.8"></path>
+                    <path d="M3.6 15h16.8"></path>
+                    <path d="M12 3a14 14 0 0 1 0 18"></path>
+                    <path d="M12 3a14 14 0 0 0 0 18"></path>
+                  </svg>
+                  <span class="tools-avatar-badge tools-avatar-badge-lang" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 8l6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+                  </span>
+                </div>
+                <div class="tools-card-heading-group">
+                  <div class="tools-card-title-row">
+                    <h3 class="tools-card-title" data-i18n="tools.lang.title">Language</h3>
+                    <span id="tools-lang-flag" class="menu-flag menu-flag-app" data-i18n="tools.lang.en">English</span>
+                  </div>
+                  <p class="tools-card-sub" data-i18n="tools.lang.sub">Choose your preferred app language.</p>
+                </div>
+              </div>
+              <div class="tools-choice-row" role="group" data-i18n-aria-label="tools.lang.title" aria-label="Language">
+                <button type="button" id="tools-lang-en-btn" class="tools-choice-btn is-active" data-tools-lang="en" aria-pressed="true">
+                  <span class="tools-choice-code" aria-hidden="true">EN</span>
+                  <span data-i18n="tools.lang.en">English</span>
+                </button>
+                <button type="button" id="tools-lang-bn-btn" class="tools-choice-btn" data-tools-lang="bn" aria-pressed="false">
+                  <span class="tools-choice-code" aria-hidden="true">বাং</span>
+                  <span data-i18n="tools.lang.bn">বাংলা</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -337,8 +481,8 @@
                   </svg>
                 </span>
                 <span class="tools-link-meta">
-                  <span class="tools-link-title">PF Inclusion Form</span>
-                  <span class="tools-link-sub">PDF Document · Tap to download</span>
+                  <span class="tools-link-title" data-i18n="tools.dl.title">PF Inclusion Form</span>
+                  <span class="tools-link-sub" data-i18n="tools.dl.sub">PDF Document · Tap to download</span>
                 </span>
               </span>
               <svg class="tools-action-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -368,32 +512,32 @@
               </div>
               <div class="tools-card-heading-group">
                 <div class="tools-card-title-row">
-                  <h2 class="tools-card-title">Attendance Report</h2>
-                  <span class="menu-flag menu-flag-upcoming">Upcoming</span>
+                  <h2 class="tools-card-title" data-i18n="tools.att.title">Attendance Report</h2>
+                  <span class="menu-flag menu-flag-upcoming" data-i18n="tools.att.flag">Upcoming</span>
                 </div>
-                <p class="tools-card-sub">Monthly branch staff duty &amp; attendance tool is in preparation.</p>
+                <p class="tools-card-sub" data-i18n="tools.att.viewSub">Monthly branch staff duty &amp; attendance tool is in preparation.</p>
               </div>
             </div>
 
             <div class="tools-upcoming-list">
               <div class="tools-upcoming-item">
                 <span class="tools-upcoming-dot" aria-hidden="true"></span>
-                <span>Check monthly present, absent, and leave totals by Clock No.</span>
+                <span data-i18n="tools.att.item1">Check monthly present, absent, and leave totals by Clock No.</span>
               </div>
               <div class="tools-upcoming-item">
                 <span class="tools-upcoming-dot" aria-hidden="true"></span>
-                <span>Review post-wise duty logs for G4S Cumilla Branch personnel.</span>
+                <span data-i18n="tools.att.item2">Review post-wise duty logs for G4S Cumilla Branch personnel.</span>
               </div>
               <div class="tools-upcoming-item">
                 <span class="tools-upcoming-dot" aria-hidden="true"></span>
-                <span>Generate clean printable attendance summaries.</span>
+                <span data-i18n="tools.att.item3">Generate clean printable attendance summaries.</span>
               </div>
             </div>
 
             <div class="tools-upcoming-actions">
               <a href="#tools" id="tools-attendance-back-btn" class="btn btn-mint-outline btn-compact tools-get-started-btn">
                 <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m15 18-6-6 6-6"/></svg>
-                <span>Back to Tools</span>
+                <span data-i18n="tools.att.backBtn">Back to Tools</span>
               </a>
             </div>
           </div>
@@ -419,10 +563,10 @@
               </div>
               <div class="idcard-guide-copy">
                 <div class="idcard-guide-title-row">
-                  <h2 class="idcard-guide-main-title">ID Card Form</h2>
-                  <span class="menu-flag menu-flag-form">2 / Page</span>
+                  <h2 class="idcard-guide-main-title" data-i18n="idcard.title">ID Card Form</h2>
+                  <span class="menu-flag menu-flag-form" data-i18n="idcard.flag">2 / Page</span>
                 </div>
-                <p class="idcard-guide-sub">Auto-fill by Clock No, scan NID &amp; print.</p>
+                <p class="idcard-guide-sub" data-i18n="idcard.sub">Auto-fill by Clock No, scan NID &amp; print.</p>
               </div>
               <button
                 type="button"
@@ -430,6 +574,7 @@
                 class="idcard-guide-toggle-btn"
                 aria-expanded="false"
                 aria-controls="idcard-quick-guide"
+                data-i18n-title="idcard.guideBtnTitle"
                 title="How to use"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
@@ -437,22 +582,22 @@
                   <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
                   <path d="M12 17h.01"></path>
                 </svg>
-                <span>Guide</span>
+                <span data-i18n="idcard.guideBtn">Guide</span>
               </button>
             </div>
 
             <div id="idcard-quick-guide" class="idcard-quick-guide hidden" aria-label="Quick Guide">
               <div class="idcard-quick-guide-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg>
-                <span>Enter 1 or 2 Clock Numbers to load Name, Rank &amp; Joining Date automatically.</span>
+                <span data-i18n="idcard.guide1">Enter 1 or 2 Clock Numbers to load Name, Rank &amp; Joining Date automatically.</span>
               </div>
               <div class="idcard-quick-guide-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></svg>
-                <span>Use Camera or Upload to read NID details and auto-fill Bangla Name, Address &amp; NID.</span>
+                <span data-i18n="idcard.guide2">Use Camera or Upload to read NID details and auto-fill Bangla Name, Address &amp; NID.</span>
               </div>
               <div class="idcard-quick-guide-item">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
-                <span>Preview the printable sheet and tap Share PDF to print or send.</span>
+                <span data-i18n="idcard.guide3">Preview the printable sheet and tap Share PDF to print or send.</span>
               </div>
             </div>
 
@@ -461,21 +606,21 @@
                 <span class="idcard-step-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg>
                 </span>
-                <span class="idcard-step-title">1. Clocks</span>
+                <span class="idcard-step-title" data-i18n="idcard.step1">1. Clocks</span>
               </div>
               <svg class="idcard-step-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
               <div class="idcard-step-item step-violet" data-idcard-step="2">
                 <span class="idcard-step-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="2.5"/></svg>
                 </span>
-                <span class="idcard-step-title">2. Scan &amp; Edit</span>
+                <span class="idcard-step-title" data-i18n="idcard.step2">2. Scan &amp; Edit</span>
               </div>
               <svg class="idcard-step-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
               <div class="idcard-step-item step-emerald" data-idcard-step="3">
                 <span class="idcard-step-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
                 </span>
-                <span class="idcard-step-title">3. Print / PDF</span>
+                <span class="idcard-step-title" data-i18n="idcard.step3">3. Print / PDF</span>
               </div>
             </div>
           </div>
@@ -484,15 +629,15 @@
             <div class="idcard-form-title-row">
               <p class="field-label idcard-form-heading">
                 <svg class="inline-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                <span>Clock Numbers</span>
+                <span data-i18n="idcard.clocksHeading">Clock Numbers</span>
               </p>
-              <span class="idcard-form-hint-tag">1 or 2 Staff</span>
+              <span class="idcard-form-hint-tag" data-i18n="idcard.clocksHint">1 or 2 Staff</span>
             </div>
             <div class="idcard-inputs-grid">
               <div class="idcard-field-box">
                 <label for="idcard-clock-1" class="idcard-sub-label">
                   <span class="slot-dot slot-dot-1" aria-hidden="true">1</span>
-                  <span>Clock 1</span>
+                  <span data-i18n="idcard.clock1Label">Clock 1</span>
                 </label>
                 <div class="input-icon-wrap">
                   <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -512,6 +657,7 @@
                     autocapitalize="off"
                     spellcheck="false"
                     class="text-input text-input-with-icon mono-input"
+                    data-i18n-placeholder="idcard.clock1Ph"
                     placeholder="e.g. 98450"
                   />
                 </div>
@@ -520,7 +666,7 @@
               <div class="idcard-field-box">
                 <label for="idcard-clock-2" class="idcard-sub-label">
                   <span class="slot-dot slot-dot-2" aria-hidden="true">2</span>
-                  <span>Clock 2</span>
+                  <span data-i18n="idcard.clock2Label">Clock 2</span>
                 </label>
                 <div class="input-icon-wrap">
                   <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -540,6 +686,7 @@
                     autocapitalize="off"
                     spellcheck="false"
                     class="text-input text-input-with-icon mono-input"
+                    data-i18n-placeholder="idcard.clock2Ph"
                     placeholder="e.g. 38075"
                   />
                 </div>
@@ -552,14 +699,14 @@
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                 </svg>
-                <span>Review &amp; Edit</span>
+                <span data-i18n="idcard.reviewBtn">Review &amp; Edit</span>
               </button>
               <button type="button" id="idcard-reset-btn" class="btn btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                   <path d="M3 3v5h5"></path>
                 </svg>
-                <span>Reset</span>
+                <span data-i18n="idcard.resetBtn">Reset</span>
               </button>
             </div>
           </form>
@@ -581,9 +728,9 @@
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                 </svg>
-                <span>Verify Details &amp; Scan NID</span>
+                <span data-i18n="idcard.reviewBanner">Verify Details &amp; Scan NID</span>
               </div>
-              <span class="menu-flag menu-flag-form">Step 2</span>
+              <span class="menu-flag menu-flag-form" data-i18n="idcard.step2Tag">Step 2</span>
             </div>
 
             <div class="idcard-review-grid">
@@ -592,7 +739,7 @@
                 <div class="idcard-review-card-head">
                   <div class="idcard-review-title-wrap">
                     <span class="slot-dot slot-dot-1" aria-hidden="true">1</span>
-                    <span class="idcard-review-card-title">Personnel 1</span>
+                    <span class="idcard-review-card-title" data-i18n="idcard.p1Title">Personnel 1</span>
                   </div>
                   <span id="idcard-review-p1-badge" class="idcard-review-badge">Clock: —</span>
                 </div>
@@ -600,17 +747,17 @@
                   <div class="idcard-nid-scan-head">
                     <span class="idcard-nid-scan-title">
                       <svg class="inline-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
-                      <span>এআই এনআইডি স্ক্যান</span>
+                      <span data-i18n="idcard.nidTitle">AI NID Scan</span>
                     </span>
                   </div>
-                  <div class="idcard-nid-scan-tips" aria-label="স্ক্যান নির্দেশনা">
+                  <div class="idcard-nid-scan-tips" aria-label="NID scan guide">
                     <span class="idcard-nid-tip-badge" aria-hidden="true">
                       <svg class="idcard-nid-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path>
                         <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
                       </svg>
                     </span>
-                    <p class="idcard-nid-tip-text">স্বয়ংক্রিয়ভাবে নাম, ঠিকানা ও NID নম্বর যুক্ত করতে আপনার NID কার্ডের ছবি <strong class="idcard-nid-tip-accent">ক্যামেরায় তুলুন</strong> অথবা <strong class="idcard-nid-tip-accent">গ্যালারি থেকে ছবি আপলোড</strong> করুন।</p>
+                    <p class="idcard-nid-tip-text" data-i18n-html="idcard.nidTipHtml">স্বয়ংক্রিয়ভাবে নাম, ঠিকানা ও NID নম্বর যুক্ত করতে আপনার NID কার্ডের ছবি <strong class="idcard-nid-tip-accent">ক্যামেরায় তুলুন</strong> অথবা <strong class="idcard-nid-tip-accent">গ্যালারি থেকে ছবি আপলোড</strong> করুন।</p>
                   </div>
                   <div class="idcard-nid-scan-actions">
                     <label for="idcard-nid-camera-p1" class="idcard-nid-scan-btn btn-scan-cam" id="idcard-nid-camera-btn-p1">
@@ -618,7 +765,7 @@
                         <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                         <circle cx="12" cy="13" r="3"></circle>
                       </svg>
-                      <span id="idcard-nid-camera-label-p1">ক্যামেরা</span>
+                      <span id="idcard-nid-camera-label-p1" data-i18n="idcard.camBtn">Camera</span>
                     </label>
                     <input id="idcard-nid-camera-p1" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
 
@@ -628,24 +775,24 @@
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                       </svg>
-                      <span>আপলোড</span>
+                      <span data-i18n="idcard.upBtn">Upload</span>
                     </label>
                     <input id="idcard-nid-upload-p1" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
                   </div>
-                  <div id="idcard-nid-cam-queue-p1" class="idcard-nid-cam-queue hidden" role="region" aria-label="ক্যামেরা ছবি প্রিভিউ">
+                  <div id="idcard-nid-cam-queue-p1" class="idcard-nid-cam-queue hidden" role="region" aria-label="Camera photo preview">
                     <div class="idcard-nid-cam-slots">
                       <div class="idcard-nid-cam-thumb-card">
-                        <img id="idcard-nid-cam-thumb-p1" class="idcard-nid-cam-thumb-img" alt="এনআইডি ১ম ছবি" />
-                        <span class="idcard-nid-cam-badge">১ম ছবি</span>
-                        <button type="button" id="idcard-nid-cam-remove-p1" class="idcard-nid-cam-remove" title="ছবিটি বাদ দিন" aria-label="১ম ছবি বাদ দিন">&times;</button>
+                        <img id="idcard-nid-cam-thumb-p1" class="idcard-nid-cam-thumb-img" alt="NID 1st photo" />
+                        <span class="idcard-nid-cam-badge" data-i18n="idcard.camPhoto1Badge">1st Photo</span>
+                        <button type="button" id="idcard-nid-cam-remove-p1" class="idcard-nid-cam-remove" title="Remove photo" aria-label="Remove 1st photo">&times;</button>
                       </div>
                       <label for="idcard-nid-camera-p1" class="idcard-nid-cam-next-slot" id="idcard-nid-cam-next-p1">
                         <svg class="idcard-nid-cam-next-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                           <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                           <circle cx="12" cy="13" r="3"></circle>
                         </svg>
-                        <span>২য় ছবি তুলুন</span>
-                        <small>তুললেই স্বয়ংক্রিয় স্ক্যান</small>
+                        <span data-i18n="idcard.camNextTitle">Take 2nd Photo</span>
+                        <small data-i18n="idcard.camNextSub">Auto-scans after capture</small>
                       </label>
                     </div>
                     <div class="idcard-nid-cam-queue-actions">
@@ -653,9 +800,9 @@
                         <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                           <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>
                         </svg>
-                        <span>১ ছবিতেই স্ক্যান করুন</span>
+                        <span data-i18n="idcard.scanNow1">Scan 1 Photo Now</span>
                       </button>
-                      <button type="button" id="idcard-nid-cam-clear-p1" class="idcard-nid-cam-clear-btn">বাতিল</button>
+                      <button type="button" id="idcard-nid-cam-clear-p1" class="idcard-nid-cam-clear-btn" data-i18n="idcard.cancelBtn">Cancel</button>
                     </div>
                   </div>
                   <div id="idcard-nid-status-p1" class="idcard-nid-status hidden" role="status" aria-live="polite"></div>
@@ -665,35 +812,35 @@
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p1-name" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
-                      <span>1. নাম (Name)</span>
+                      <span data-i18n="idcard.f.name">1. Name</span>
                     </label>
-                    <input id="idcard-edit-p1-name" type="text" class="text-input idcard-edit-input" placeholder="বাংলায় পূর্ণ নাম লিখুন" />
+                    <input id="idcard-edit-p1-name" type="text" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.namePh" placeholder="Full name in Bangla" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-rank" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/></svg>
-                      <span>2. পদবী (Rank)</span>
+                      <span data-i18n="idcard.f.rank">2. Rank</span>
                     </label>
-                    <input id="idcard-edit-p1-rank" type="text" class="text-input idcard-edit-input" placeholder="পদবী" />
+                    <input id="idcard-edit-p1-rank" type="text" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.rankPh" placeholder="Rank" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-clock" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg>
-                      <span>3. ক্লক নং (Clock)</span>
+                      <span data-i18n="idcard.f.clock">3. Clock No</span>
                     </label>
-                    <input id="idcard-edit-p1-clock" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
+                    <input id="idcard-edit-p1-clock" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" data-i18n-placeholder="idcard.f.clockPh" placeholder="Clock No" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-joining" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/></svg>
-                      <span>4. যোগদানের তারিখ</span>
+                      <span data-i18n="idcard.f.joining">4. Joining Date</span>
                     </label>
-                    <input id="idcard-edit-p1-joining" type="text" class="text-input idcard-edit-input" placeholder="দিন-মাস-বছর" />
+                    <input id="idcard-edit-p1-joining" type="text" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.joiningPh" placeholder="DD-Month-YYYY" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-phone" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
-                      <span>5. ফোন নাম্বার</span>
+                      <span data-i18n="idcard.f.phone">5. Phone Number</span>
                     </label>
                     <div class="idcard-phone-input-wrap">
                       <input id="idcard-edit-p1-phone" type="tel" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="tel" class="text-input idcard-edit-input mono-input idcard-phone-input" placeholder="01XXXXXXXXX" />
@@ -701,8 +848,10 @@
                         type="button"
                         id="idcard-phone-contact-p1"
                         class="idcard-contact-pick-btn"
-                        title="ফোনের কন্টাক্টস থেকে নম্বর নিন"
-                        aria-label="ফোনের কন্টাক্টস অ্যাপ থেকে নম্বর নিন"
+                        data-i18n-title="idcard.f.contactTitle"
+                        data-i18n-aria-label="idcard.f.contactTitle"
+                        title="Pick number from phone contacts"
+                        aria-label="Pick number from phone contacts"
                       >
                         <svg class="idcard-contact-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                           <path d="M16 2v4"></path>
@@ -711,7 +860,7 @@
                           <circle cx="12" cy="11" r="2.4"></circle>
                           <path d="M8.5 17c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4"></path>
                         </svg>
-                        <span class="idcard-contact-pick-label">কন্টাক্ট</span>
+                        <span class="idcard-contact-pick-label" data-i18n="idcard.f.contactBtn">Contacts</span>
                       </button>
                     </div>
                     <div id="idcard-phone-contact-picker-p1" class="idcard-phone-contact-picker hidden" role="status" aria-live="polite"></div>
@@ -719,47 +868,47 @@
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p1-address" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                      <span>6. স্থায়ী ঠিকানা</span>
+                      <span data-i18n="idcard.f.address">6. Permanent Address</span>
                     </label>
-                    <textarea id="idcard-edit-p1-address" rows="2" class="text-input idcard-edit-input idcard-edit-textarea" placeholder="গ্রাম, ডাকঘর, থানা, জেলা"></textarea>
+                    <textarea id="idcard-edit-p1-address" rows="2" class="text-input idcard-edit-input idcard-edit-textarea" data-i18n-placeholder="idcard.f.addressPh" placeholder="Village, Post Office, Police Station, District"></textarea>
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-blood" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                      <span>7. রক্তের গ্রুপ</span>
+                      <span data-i18n="idcard.f.blood">7. Blood Group</span>
                     </label>
                     <select id="idcard-edit-p1-blood" class="text-input idcard-edit-input">
-                      <option value="">নির্বাচন করুন</option>
-                      <option value="এ পজিটিভ">এ পজিটিভ (A+)</option>
-                      <option value="এ নেগেটিভ">এ নেগেটিভ (A-)</option>
-                      <option value="বি পজিটিভ">বি পজিটিভ (B+)</option>
-                      <option value="বি নেগেটিভ">বি নেগেটিভ (B-)</option>
-                      <option value="ও পজিটিভ">ও পজিটিভ (O+)</option>
-                      <option value="ও নেগেটিভ">ও নেগেটিভ (O-)</option>
-                      <option value="এবি পজিটিভ">এবি পজিটিভ (AB+)</option>
-                      <option value="এবি নেগেটিভ">এবি নেগেটিভ (AB-)</option>
+                      <option value="" data-i18n="idcard.f.bloodSelect">Select</option>
+                      <option value="এ পজিটিভ" data-i18n="idcard.f.bloodAp">A Positive (A+)</option>
+                      <option value="এ নেগেটিভ" data-i18n="idcard.f.bloodAn">A Negative (A-)</option>
+                      <option value="বি পজিটিভ" data-i18n="idcard.f.bloodBp">B Positive (B+)</option>
+                      <option value="বি নেগেটিভ" data-i18n="idcard.f.bloodBn">B Negative (B-)</option>
+                      <option value="ও পজিটিভ" data-i18n="idcard.f.bloodOp">O Positive (O+)</option>
+                      <option value="ও নেগেটিভ" data-i18n="idcard.f.bloodOn">O Negative (O-)</option>
+                      <option value="এবি পজিটিভ" data-i18n="idcard.f.bloodABp">AB Positive (AB+)</option>
+                      <option value="এবি নেগেটিভ" data-i18n="idcard.f.bloodABn">AB Negative (AB-)</option>
                     </select>
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-nid" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 12h4"/><path d="M7 15h6"/></svg>
-                      <span>8. জাতীয় পরিচয়পত্র</span>
+                      <span data-i18n="idcard.f.nid">8. National ID (NID)</span>
                     </label>
-                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input" placeholder="১০ বা ১৭ ডিজিট NID" />
+                    <input id="idcard-edit-p1-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.nidPh" placeholder="10 or 17 digit NID" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-type" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-                      <span>9. কাজের ধরন</span>
+                      <span data-i18n="idcard.f.type">9. Job Type</span>
                     </label>
-                    <input id="idcard-edit-p1-type" type="text" class="text-input idcard-edit-input" value="স্থায়ী" placeholder="যেমন: স্থায়ী" />
+                    <input id="idcard-edit-p1-type" type="text" class="text-input idcard-edit-input" value="স্থায়ী" data-i18n-placeholder="idcard.f.typePh" placeholder="e.g. Permanent" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p1-division" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 12h6"/></svg>
-                      <span>10. বিভাগ</span>
+                      <span data-i18n="idcard.f.division">10. Division</span>
                     </label>
-                    <input id="idcard-edit-p1-division" type="text" class="text-input idcard-edit-input" value="সার্ভিস অপারেশনস" placeholder="বিভাগ লিখুন" />
+                    <input id="idcard-edit-p1-division" type="text" class="text-input idcard-edit-input" value="সার্ভিস অপারেশনস" data-i18n-placeholder="idcard.f.divisionPh" placeholder="Enter division" />
                   </div>
                 </div>
               </section>
@@ -769,7 +918,7 @@
                 <div class="idcard-review-card-head">
                   <div class="idcard-review-title-wrap">
                     <span class="slot-dot slot-dot-2" aria-hidden="true">2</span>
-                    <span class="idcard-review-card-title">Personnel 2</span>
+                    <span class="idcard-review-card-title" data-i18n="idcard.p2Title">Personnel 2</span>
                   </div>
                   <span id="idcard-review-p2-badge" class="idcard-review-badge">Clock: —</span>
                 </div>
@@ -777,17 +926,17 @@
                   <div class="idcard-nid-scan-head">
                     <span class="idcard-nid-scan-title">
                       <svg class="inline-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
-                      <span>এআই এনআইডি স্ক্যান</span>
+                      <span data-i18n="idcard.nidTitle">AI NID Scan</span>
                     </span>
                   </div>
-                  <div class="idcard-nid-scan-tips" aria-label="স্ক্যান নির্দেশনা">
+                  <div class="idcard-nid-scan-tips" aria-label="NID scan guide">
                     <span class="idcard-nid-tip-badge" aria-hidden="true">
                       <svg class="idcard-nid-tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path>
                         <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
                       </svg>
                     </span>
-                    <p class="idcard-nid-tip-text">স্বয়ংক্রিয়ভাবে নাম, ঠিকানা ও NID নম্বর যুক্ত করতে আপনার NID কার্ডের ছবি <strong class="idcard-nid-tip-accent">ক্যামেরায় তুলুন</strong> অথবা <strong class="idcard-nid-tip-accent">গ্যালারি থেকে ছবি আপলোড</strong> করুন।</p>
+                    <p class="idcard-nid-tip-text" data-i18n-html="idcard.nidTipHtml">স্বয়ংক্রিয়ভাবে নাম, ঠিকানা ও NID নম্বর যুক্ত করতে আপনার NID কার্ডের ছবি <strong class="idcard-nid-tip-accent">ক্যামেরায় তুলুন</strong> অথবা <strong class="idcard-nid-tip-accent">গ্যালারি থেকে ছবি আপলোড</strong> করুন।</p>
                   </div>
                   <div class="idcard-nid-scan-actions">
                     <label for="idcard-nid-camera-p2" class="idcard-nid-scan-btn btn-scan-cam" id="idcard-nid-camera-btn-p2">
@@ -795,7 +944,7 @@
                         <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                         <circle cx="12" cy="13" r="3"></circle>
                       </svg>
-                      <span id="idcard-nid-camera-label-p2">ক্যামেরা</span>
+                      <span id="idcard-nid-camera-label-p2" data-i18n="idcard.camBtn">Camera</span>
                     </label>
                     <input id="idcard-nid-camera-p2" type="file" accept="image/*" capture="environment" class="idcard-nid-file-input" />
 
@@ -805,24 +954,24 @@
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                       </svg>
-                      <span>আপলোড</span>
+                      <span data-i18n="idcard.upBtn">Upload</span>
                     </label>
                     <input id="idcard-nid-upload-p2" type="file" accept="image/*" multiple class="idcard-nid-file-input" />
                   </div>
-                  <div id="idcard-nid-cam-queue-p2" class="idcard-nid-cam-queue hidden" role="region" aria-label="ক্যামেরা ছবি প্রিভিউ">
+                  <div id="idcard-nid-cam-queue-p2" class="idcard-nid-cam-queue hidden" role="region" aria-label="Camera photo preview">
                     <div class="idcard-nid-cam-slots">
                       <div class="idcard-nid-cam-thumb-card">
-                        <img id="idcard-nid-cam-thumb-p2" class="idcard-nid-cam-thumb-img" alt="এনআইডি ১ম ছবি" />
-                        <span class="idcard-nid-cam-badge">১ম ছবি</span>
-                        <button type="button" id="idcard-nid-cam-remove-p2" class="idcard-nid-cam-remove" title="ছবিটি বাদ দিন" aria-label="১ম ছবি বাদ দিন">&times;</button>
+                        <img id="idcard-nid-cam-thumb-p2" class="idcard-nid-cam-thumb-img" alt="NID 1st photo" />
+                        <span class="idcard-nid-cam-badge" data-i18n="idcard.camPhoto1Badge">1st Photo</span>
+                        <button type="button" id="idcard-nid-cam-remove-p2" class="idcard-nid-cam-remove" title="Remove photo" aria-label="Remove 1st photo">&times;</button>
                       </div>
                       <label for="idcard-nid-camera-p2" class="idcard-nid-cam-next-slot" id="idcard-nid-cam-next-p2">
                         <svg class="idcard-nid-cam-next-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                           <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"></path>
                           <circle cx="12" cy="13" r="3"></circle>
                         </svg>
-                        <span>২য় ছবি তুলুন</span>
-                        <small>তুললেই স্বয়ংক্রিয় স্ক্যান</small>
+                        <span data-i18n="idcard.camNextTitle">Take 2nd Photo</span>
+                        <small data-i18n="idcard.camNextSub">Auto-scans after capture</small>
                       </label>
                     </div>
                     <div class="idcard-nid-cam-queue-actions">
@@ -830,9 +979,9 @@
                         <svg class="idcard-nid-scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                           <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>
                         </svg>
-                        <span>১ ছবিতেই স্ক্যান করুন</span>
+                        <span data-i18n="idcard.scanNow1">Scan 1 Photo Now</span>
                       </button>
-                      <button type="button" id="idcard-nid-cam-clear-p2" class="idcard-nid-cam-clear-btn">বাতিল</button>
+                      <button type="button" id="idcard-nid-cam-clear-p2" class="idcard-nid-cam-clear-btn" data-i18n="idcard.cancelBtn">Cancel</button>
                     </div>
                   </div>
                   <div id="idcard-nid-status-p2" class="idcard-nid-status hidden" role="status" aria-live="polite"></div>
@@ -842,35 +991,35 @@
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p2-name" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
-                      <span>1. নাম (Name)</span>
+                      <span data-i18n="idcard.f.name">1. Name</span>
                     </label>
-                    <input id="idcard-edit-p2-name" type="text" class="text-input idcard-edit-input" placeholder="বাংলায় পূর্ণ নাম লিখুন" />
+                    <input id="idcard-edit-p2-name" type="text" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.namePh" placeholder="Full name in Bangla" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-rank" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M8.5 13 7 21l5-2.5L17 21l-1.5-8"/></svg>
-                      <span>2. পদবী (Rank)</span>
+                      <span data-i18n="idcard.f.rank">2. Rank</span>
                     </label>
-                    <input id="idcard-edit-p2-rank" type="text" class="text-input idcard-edit-input" placeholder="পদবী" />
+                    <input id="idcard-edit-p2-rank" type="text" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.rankPh" placeholder="Rank" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-clock" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="M16 3l-2 18"/></svg>
-                      <span>3. ক্লক নং (Clock)</span>
+                      <span data-i18n="idcard.f.clock">3. Clock No</span>
                     </label>
-                    <input id="idcard-edit-p2-clock" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" placeholder="ক্লক নং" />
+                    <input id="idcard-edit-p2-clock" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" class="text-input idcard-edit-input mono-input" data-i18n-placeholder="idcard.f.clockPh" placeholder="Clock No" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-joining" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 10h18"/></svg>
-                      <span>4. যোগদানের তারিখ</span>
+                      <span data-i18n="idcard.f.joining">4. Joining Date</span>
                     </label>
-                    <input id="idcard-edit-p2-joining" type="text" class="text-input idcard-edit-input" placeholder="দিন-মাস-বছর" />
+                    <input id="idcard-edit-p2-joining" type="text" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.joiningPh" placeholder="DD-Month-YYYY" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-phone" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></svg>
-                      <span>5. ফোন নাম্বার</span>
+                      <span data-i18n="idcard.f.phone">5. Phone Number</span>
                     </label>
                     <div class="idcard-phone-input-wrap">
                       <input id="idcard-edit-p2-phone" type="tel" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="tel" class="text-input idcard-edit-input mono-input idcard-phone-input" placeholder="01XXXXXXXXX" />
@@ -878,8 +1027,10 @@
                         type="button"
                         id="idcard-phone-contact-p2"
                         class="idcard-contact-pick-btn"
-                        title="ফোনের কন্টাক্টস থেকে নম্বর নিন"
-                        aria-label="ফোনের কন্টাক্টস অ্যাপ থেকে নম্বর নিন"
+                        data-i18n-title="idcard.f.contactTitle"
+                        data-i18n-aria-label="idcard.f.contactTitle"
+                        title="Pick number from phone contacts"
+                        aria-label="Pick number from phone contacts"
                       >
                         <svg class="idcard-contact-pick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                           <path d="M16 2v4"></path>
@@ -888,7 +1039,7 @@
                           <circle cx="12" cy="11" r="2.4"></circle>
                           <path d="M8.5 17c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4"></path>
                         </svg>
-                        <span class="idcard-contact-pick-label">কন্টাক্ট</span>
+                        <span class="idcard-contact-pick-label" data-i18n="idcard.f.contactBtn">Contacts</span>
                       </button>
                     </div>
                     <div id="idcard-phone-contact-picker-p2" class="idcard-phone-contact-picker hidden" role="status" aria-live="polite"></div>
@@ -896,47 +1047,47 @@
                   <div class="idcard-edit-field idcard-edit-wide">
                     <label for="idcard-edit-p2-address" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                      <span>6. স্থায়ী ঠিকানা</span>
+                      <span data-i18n="idcard.f.address">6. Permanent Address</span>
                     </label>
-                    <textarea id="idcard-edit-p2-address" rows="2" class="text-input idcard-edit-input idcard-edit-textarea" placeholder="গ্রাম, ডাকঘর, থানা, জেলা"></textarea>
+                    <textarea id="idcard-edit-p2-address" rows="2" class="text-input idcard-edit-input idcard-edit-textarea" data-i18n-placeholder="idcard.f.addressPh" placeholder="Village, Post Office, Police Station, District"></textarea>
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-blood" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                      <span>7. রক্তের গ্রুপ</span>
+                      <span data-i18n="idcard.f.blood">7. Blood Group</span>
                     </label>
                     <select id="idcard-edit-p2-blood" class="text-input idcard-edit-input">
-                      <option value="">নির্বাচন করুন</option>
-                      <option value="এ পজিটিভ">এ পজিটিভ (A+)</option>
-                      <option value="এ নেগেটিভ">এ নেগেটিভ (A-)</option>
-                      <option value="বি পজিটিভ">বি পজিটিভ (B+)</option>
-                      <option value="বি নেগেটিভ">বি নেগেটিভ (B-)</option>
-                      <option value="ও পজিটিভ">ও পজিটিভ (O+)</option>
-                      <option value="ও নেগেটিভ">ও নেগেটিভ (O-)</option>
-                      <option value="এবি পজিটিভ">এবি পজিটিভ (AB+)</option>
-                      <option value="এবি নেগেটিভ">এবি নেগেটিভ (AB-)</option>
+                      <option value="" data-i18n="idcard.f.bloodSelect">Select</option>
+                      <option value="এ পজিটিভ" data-i18n="idcard.f.bloodAp">A Positive (A+)</option>
+                      <option value="এ নেগেটিভ" data-i18n="idcard.f.bloodAn">A Negative (A-)</option>
+                      <option value="বি পজিটিভ" data-i18n="idcard.f.bloodBp">B Positive (B+)</option>
+                      <option value="বি নেগেটিভ" data-i18n="idcard.f.bloodBn">B Negative (B-)</option>
+                      <option value="ও পজিটিভ" data-i18n="idcard.f.bloodOp">O Positive (O+)</option>
+                      <option value="ও নেগেটিভ" data-i18n="idcard.f.bloodOn">O Negative (O-)</option>
+                      <option value="এবি পজিটিভ" data-i18n="idcard.f.bloodABp">AB Positive (AB+)</option>
+                      <option value="এবি নেগেটিভ" data-i18n="idcard.f.bloodABn">AB Negative (AB-)</option>
                     </select>
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-nid" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 12h4"/><path d="M7 15h6"/></svg>
-                      <span>8. জাতীয় পরিচয়পত্র</span>
+                      <span data-i18n="idcard.f.nid">8. National ID (NID)</span>
                     </label>
-                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input" placeholder="১০ বা ১৭ ডিজিট NID" />
+                    <input id="idcard-edit-p2-nid" type="text" inputmode="numeric" class="text-input idcard-edit-input" data-i18n-placeholder="idcard.f.nidPh" placeholder="10 or 17 digit NID" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-type" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-                      <span>9. কাজের ধরন</span>
+                      <span data-i18n="idcard.f.type">9. Job Type</span>
                     </label>
-                    <input id="idcard-edit-p2-type" type="text" class="text-input idcard-edit-input" value="স্থায়ী" placeholder="যেমন: স্থায়ী" />
+                    <input id="idcard-edit-p2-type" type="text" class="text-input idcard-edit-input" value="স্থায়ী" data-i18n-placeholder="idcard.f.typePh" placeholder="e.g. Permanent" />
                   </div>
                   <div class="idcard-edit-field">
                     <label for="idcard-edit-p2-division" class="idcard-edit-label">
                       <svg class="idcard-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 12h6"/></svg>
-                      <span>10. বিভাগ</span>
+                      <span data-i18n="idcard.f.division">10. Division</span>
                     </label>
-                    <input id="idcard-edit-p2-division" type="text" class="text-input idcard-edit-input" value="সার্ভিস অপারেশনস" placeholder="বিভাগ লিখুন" />
+                    <input id="idcard-edit-p2-division" type="text" class="text-input idcard-edit-input" value="সার্ভিস অপারেশনস" data-i18n-placeholder="idcard.f.divisionPh" placeholder="Enter division" />
                   </div>
                 </div>
               </section>
@@ -950,13 +1101,13 @@
                   <path d="M9 13h6"></path>
                   <path d="M9 17h4"></path>
                 </svg>
-                <span>Preview Form</span>
+                <span data-i18n="idcard.previewBtn">Preview Form</span>
               </button>
               <button type="button" id="idcard-change-clocks-btn" class="btn btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="m15 18-6-6 6-6"></path>
                 </svg>
-                <span>Change Clocks</span>
+                <span data-i18n="idcard.changeClocksBtn">Change Clocks</span>
               </button>
             </div>
           </div>
@@ -969,9 +1120,9 @@
                   <path d="M14 2v6h6"></path>
                   <path d="m9 15 2 2 4-4"></path>
                 </svg>
-                <span>Printable Form Ready</span>
+                <span data-i18n="idcard.readyBanner">Printable Form Ready</span>
               </div>
-              <span class="menu-flag menu-flag-ok">Ready</span>
+              <span class="menu-flag menu-flag-ok" data-i18n="idcard.readyFlag">Ready</span>
             </div>
             <div class="idcard-a4-scroll">
               <div id="idcard-a4-sheet" class="idcard-a4-sheet" lang="bn">
@@ -1165,14 +1316,14 @@
                   <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
                   <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
                 </svg>
-                <span id="idcard-share-label">Share PDF</span>
+                <span id="idcard-share-label" data-i18n="idcard.shareBtn">Share PDF</span>
               </button>
               <button type="button" id="idcard-edit-again-btn" class="btn btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                 </svg>
-                <span>Edit Details</span>
+                <span data-i18n="idcard.editAgainBtn">Edit Details</span>
               </button>
             </div>
           </div>
@@ -1189,8 +1340,8 @@
               </svg>
             </div>
             <div class="hero-content">
-              <h1 class="card-title">Provident Fund Inclusion Application</h1>
-              <p class="card-desc">G4S Cumilla Branch · Employee Provident Fund</p>
+              <h1 class="card-title" data-i18n="portal.title">Provident Fund Inclusion Application</h1>
+              <p class="card-desc" data-i18n="portal.subtitle">G4S Cumilla Branch · Employee Provident Fund</p>
             </div>
           </div>
         </section>
@@ -1205,14 +1356,14 @@
             </svg>
           </div>
           <div>
-            <h2 class="card-title">Connect Google Apps Script Backend</h2>
-            <p class="card-desc">
-              Paste your deployed Web App URL below to test, or set <code>APPS_SCRIPT_URL</code> in <code>script.js</code>.
+            <h2 class="card-title" data-i18n="setup.title">Connect Google Apps Script Backend</h2>
+            <p class="card-desc" data-i18n="setup.desc">
+              Paste your deployed Web App URL below to test, or set APPS_SCRIPT_URL in script.js.
             </p>
           </div>
         </div>
         <form id="setup-form" class="setup-form" novalidate>
-          <label for="apps-script-url-input" class="field-label">Apps Script Web App URL</label>
+          <label for="apps-script-url-input" class="field-label" data-i18n="setup.label">Apps Script Web App URL</label>
           <div class="input-action-row">
             <div class="input-icon-wrap">
               <svg class="input-prefix-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1232,7 +1383,7 @@
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M20 6 9 17l-5-5"></path>
               </svg>
-              <span>Save URL</span>
+              <span data-i18n="setup.saveBtn">Save URL</span>
             </button>
           </div>
           <p id="setup-feedback" class="inline-feedback hidden"></p>
@@ -1250,14 +1401,14 @@
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
                   <path d="m9 12 2 2 4-4"></path>
                 </svg>
-                <span>Verified Branch Directory</span>
+                <span data-i18n="lookup.verifiedTag">Verified Branch Directory</span>
               </div>
-              <h2 id="lookup-title" class="lookup-center-title">Employee Verification</h2>
-              <p class="lookup-center-desc">Enter your Clock Number to verify your service record and apply.</p>
+              <h2 id="lookup-title" class="lookup-center-title" data-i18n="lookup.title">Employee Verification</h2>
+              <p class="lookup-center-desc" data-i18n="lookup.desc">Enter your Clock Number to verify your service record and apply.</p>
             </div>
 
             <form id="search-form" class="search-form" novalidate>
-              <label for="clock-input" class="field-label">Enter Clock Number</label>
+              <label for="clock-input" class="field-label" data-i18n="lookup.label">Enter Clock Number</label>
               <div class="clock-autocomplete-wrap" id="clock-autocomplete-wrap">
                 <div class="input-action-row">
                   <div class="input-icon-wrap">
@@ -1282,6 +1433,7 @@
                       aria-expanded="false"
                       aria-controls="clock-suggestions"
                       class="text-input text-input-with-icon mono-input"
+                      data-i18n-placeholder="lookup.placeholder"
                       placeholder="e.g. 7147"
                       aria-describedby="clock-hint"
                     />
@@ -1291,7 +1443,7 @@
                       <circle cx="11" cy="11" r="8"></circle>
                       <path d="m21 21-4.3-4.3"></path>
                     </svg>
-                    <span id="search-btn-label">Search</span>
+                    <span id="search-btn-label" data-i18n="lookup.searchBtn">Search</span>
                   </button>
                 </div>
 
@@ -1307,14 +1459,14 @@
                   <rect x="3" y="11" width="18" height="11" rx="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
-                <span>Leading zeros preserved · Nothing saved until confirmed.</span>
+                <span data-i18n="lookup.hint">Leading zeros preserved · Nothing saved until confirmed.</span>
               </p>
             </form>
 
             <!-- Loading State -->
             <div id="lookup-loading" class="status-box status-loading hidden" role="status" aria-live="polite">
               <span class="spinner" aria-hidden="true"></span>
-              <span>Checking Clock Number record...</span>
+              <span data-i18n="lookup.loading">Checking Clock Number record...</span>
             </div>
 
             <!-- Error / Notification Banner -->
@@ -1332,14 +1484,14 @@
                 <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
                 </svg>
-                <span>Live Sheet Sync</span>
+                <span data-i18n="lookup.metaSync">Live Sheet Sync</span>
               </span>
               <span class="lookup-meta-item">
                 <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
-                <span>G4S Cumilla Branch</span>
+                <span data-i18n="lookup.metaBranch">G4S Cumilla Branch</span>
               </span>
             </div>
           </section>
@@ -1356,8 +1508,8 @@
                 </svg>
               </div>
               <div>
-                <h2 id="preview-title" class="card-title">Confirm Provident Fund Details</h2>
-                <p id="preview-desc" class="card-desc">Read-only record. Check details and tap Confirm &amp; Save.</p>
+                <h2 id="preview-title" class="card-title" data-i18n="preview.title">Confirm Provident Fund Details</h2>
+                <p id="preview-desc" class="card-desc" data-i18n="preview.desc">Read-only record. Check details and tap Confirm &amp; Save.</p>
               </div>
             </div>
 
@@ -1374,7 +1526,7 @@
                     <circle cx="12" cy="12" r="9"></circle>
                     <path d="m9 12 2 2 4-4"></path>
                   </svg>
-                  <span>Already a Provident Fund Member</span>
+                  <span data-i18n="preview.pfMemberTitle">Already a Provident Fund Member</span>
                 </div>
                 <p id="pf-member-banner-text" class="pf-member-text"></p>
               </div>
@@ -1400,7 +1552,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Clock Number</dt>
+                  <dt class="record-label" data-i18n="preview.lblClock">Clock Number</dt>
                   <dd id="val-clock" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1413,7 +1565,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Name</dt>
+                  <dt class="record-label" data-i18n="preview.lblName">Name</dt>
                   <dd id="val-name" class="record-value"></dd>
                 </div>
               </div>
@@ -1425,7 +1577,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Rank</dt>
+                  <dt class="record-label" data-i18n="preview.lblRank">Rank</dt>
                   <dd id="val-rank" class="record-value"></dd>
                 </div>
               </div>
@@ -1441,7 +1593,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Effective Date</dt>
+                  <dt class="record-label" data-i18n="preview.lblEffective">Effective Date</dt>
                   <dd id="val-effective-date" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1456,7 +1608,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Joining Date</dt>
+                  <dt class="record-label" data-i18n="preview.lblJoining">Joining Date</dt>
                   <dd id="val-joining-date" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1490,14 +1642,14 @@
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                   <path d="M20 6 9 17l-5-5"></path>
                 </svg>
-                <span id="confirm-save-label">Confirm &amp; Save</span>
+                <span id="confirm-save-label" data-i18n="preview.confirmBtn">Confirm &amp; Save</span>
               </button>
               <button type="button" id="cancel-btn" class="btn btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M18 6 6 18"></path>
                   <path d="m6 6 12 12"></path>
                 </svg>
-                <span>Cancel</span>
+                <span data-i18n="preview.cancelBtn">Cancel</span>
               </button>
             </div>
 
@@ -1507,13 +1659,13 @@
                   <path d="M3 10.5 12 3l9 7.5"></path>
                   <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
                 </svg>
-                <span>Back to Home</span>
+                <span data-i18n="preview.backHomeBtn">Back to Home</span>
               </button>
               <button type="button" id="preview-tools-btn" class="btn btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"></path>
                 </svg>
-                <span>Tools</span>
+                <span data-i18n="preview.toolsBtn">Tools</span>
               </button>
             </div>
           </section>
@@ -1527,8 +1679,8 @@
                 </svg>
               </div>
               <div>
-                <h2 id="success-title" class="card-title">Provident Fund Application Saved</h2>
-                <p class="card-desc">
+                <h2 id="success-title" class="card-title" data-i18n="success.title">Provident Fund Application Saved</h2>
+                <p class="card-desc" data-i18n="success.desc">
                   Your entry has been recorded in the Cumilla Branch applicant list.
                 </p>
               </div>
@@ -1543,7 +1695,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Submission ID</dt>
+                  <dt class="record-label" data-i18n="success.lblSubId">Submission ID</dt>
                   <dd id="res-submission-id" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1556,7 +1708,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Server Timestamp</dt>
+                  <dt class="record-label" data-i18n="success.lblTimestamp">Server Timestamp</dt>
                   <dd id="res-timestamp" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1570,7 +1722,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Assigned SL</dt>
+                  <dt class="record-label" data-i18n="success.lblSl">Assigned SL</dt>
                   <dd id="res-sl" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1585,7 +1737,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Clock Number</dt>
+                  <dt class="record-label" data-i18n="success.lblClock">Clock Number</dt>
                   <dd id="res-clock" class="record-value mono-value"></dd>
                 </div>
               </div>
@@ -1598,7 +1750,7 @@
                   </svg>
                 </span>
                 <div class="record-body">
-                  <dt class="record-label">Employee Name</dt>
+                  <dt class="record-label" data-i18n="success.lblName">Employee Name</dt>
                   <dd id="res-name" class="record-value"></dd>
                 </div>
               </div>
@@ -1610,7 +1762,7 @@
                   <circle cx="11" cy="11" r="8"></circle>
                   <path d="m21 21-4.3-4.3"></path>
                 </svg>
-                <span>Submit Another Employee</span>
+                <span data-i18n="success.anotherBtn">Submit Another Employee</span>
               </button>
             </div>
           </section>
@@ -1628,8 +1780,8 @@
                 </svg>
               </div>
               <div>
-                <h2 class="aside-title">Application Steps</h2>
-                <p class="aside-subtitle">Quick 3-step guide</p>
+                <h2 class="aside-title" data-i18n="aside.title">Application Steps</h2>
+                <p class="aside-subtitle" data-i18n="aside.sub">Quick 3-step guide</p>
               </div>
             </div>
 
@@ -1637,8 +1789,8 @@
               <li class="step-item">
                 <span class="step-num">01</span>
                 <div class="step-body">
-                  <p class="step-heading">Search</p>
-                  <p class="step-copy">Enter Clock Number.</p>
+                  <p class="step-heading" data-i18n="aside.s1Title">Search</p>
+                  <p class="step-copy" data-i18n="aside.s1Copy">Enter Clock Number.</p>
                 </div>
                 <svg class="step-trailing-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <circle cx="11" cy="11" r="8"></circle>
@@ -1648,8 +1800,8 @@
               <li class="step-item">
                 <span class="step-num">02</span>
                 <div class="step-body">
-                  <p class="step-heading">Verify</p>
-                  <p class="step-copy">Check service details.</p>
+                  <p class="step-heading" data-i18n="aside.s2Title">Verify</p>
+                  <p class="step-copy" data-i18n="aside.s2Copy">Check service details.</p>
                 </div>
                 <svg class="step-trailing-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M9 11l3 3L22 4"></path>
@@ -1659,8 +1811,8 @@
               <li class="step-item">
                 <span class="step-num">03</span>
                 <div class="step-body">
-                  <p class="step-heading">Confirm</p>
-                  <p class="step-copy">Provide the app hardcopy to branch.</p>
+                  <p class="step-heading" data-i18n="aside.s3Title">Confirm</p>
+                  <p class="step-copy" data-i18n="aside.s3Copy">Provide the app hardcopy to branch.</p>
                 </div>
                 <svg class="step-trailing-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
@@ -1677,8 +1829,8 @@
                 </svg>
               </div>
               <div>
-                <p class="aside-note-title">Service Length Rule</p>
-                <p class="aside-note-copy">
+                <p class="aside-note-title" data-i18n="aside.ruleTitle">Service Length Rule</p>
+                <p class="aside-note-copy" data-i18n="aside.ruleCopy">
                   Calculated up to the last day of the current month.
                 </p>
               </div>
@@ -1690,7 +1842,7 @@
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                 </svg>
-                <span>Update Connected Web App URL</span>
+                <span data-i18n="aside.updateUrl">Update Connected Web App URL</span>
               </button>
             </div>
           </div>
@@ -1706,14 +1858,14 @@
           <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
           <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-        <span>Home</span>
+        <span data-i18n="nav.home">Home</span>
       </a>
-      <button type="button" id="bottom-nav-back" data-nav-back class="bottom-nav-item is-disabled" aria-label="Go back">
+      <button type="button" id="bottom-nav-back" data-nav-back class="bottom-nav-item is-disabled" data-i18n-aria-label="nav.backAria" aria-label="Go back">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
           <path d="M19 12H5"></path>
           <path d="m12 19-7-7 7-7"></path>
         </svg>
-        <span>Back</span>
+        <span data-i18n="nav.back">Back</span>
       </button>
       <a href="#tools" id="bottom-nav-tools" data-route="tools" class="bottom-nav-item">
         <span class="bottom-nav-icon-wrap">
@@ -1722,7 +1874,7 @@
           </svg>
           <span id="bottom-nav-tools-dot" class="nav-update-dot hidden" aria-hidden="true"></span>
         </span>
-        <span>Tools</span>
+        <span data-i18n="nav.tools">Tools</span>
       </a>
       <button type="button" id="open-portal-info-btn" data-open-portal-info data-route="info" class="bottom-nav-item">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1730,7 +1882,7 @@
           <path d="M12 16v-4"></path>
           <path d="M12 8h.01"></path>
         </svg>
-        <span>Info</span>
+        <span data-i18n="nav.info">Info</span>
       </button>
     </nav>
 
@@ -1744,9 +1896,9 @@
                 <polyline points="16 18 22 12 16 6"></polyline>
                 <polyline points="8 6 2 12 8 18"></polyline>
               </svg>
-              <span>Branch Portal Info</span>
+              <span data-i18n="info.bannerLabel">Branch Portal Info</span>
             </span>
-            <button type="button" id="close-portal-info-top" class="info-modal-close-x" aria-label="Close portal info">
+            <button type="button" id="close-portal-info-top" class="info-modal-close-x" data-i18n-aria-label="info.closeAria" aria-label="Close portal info">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
                 <path d="M18 6 6 18"></path>
                 <path d="m6 6 12 12"></path>
@@ -1770,98 +1922,98 @@
 
         <div class="info-modal-body">
           <div class="info-segmented" role="tablist" aria-label="Portal info sections">
-            <button type="button" class="info-seg-btn is-active" data-info-tab="portal" role="tab" aria-selected="true">Portal</button>
-            <button type="button" class="info-seg-btn" data-info-tab="tools" role="tab" aria-selected="false">Tools</button>
+            <button type="button" class="info-seg-btn is-active" data-info-tab="portal" role="tab" aria-selected="true" data-i18n="info.tabPortal">Portal</button>
+            <button type="button" class="info-seg-btn" data-info-tab="tools" role="tab" aria-selected="false" data-i18n="info.tabTools">Tools</button>
           </div>
 
-          <h2 id="info-modal-title" class="info-modal-heading">G4S Cumilla PF Portal</h2>
-          <p class="info-modal-role">Provident Fund Inclusion &amp; ID Card System</p>
+          <h2 id="info-modal-title" class="info-modal-heading" data-i18n="info.heading">G4S Cumilla PF Portal</h2>
+          <p class="info-modal-role" data-i18n="info.role">Provident Fund Inclusion &amp; ID Card System</p>
           <p class="info-modal-location">
             <svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
               <circle cx="12" cy="10" r="3"></circle>
             </svg>
-            <span>G4S Secure Solutions · Cumilla Branch</span>
+            <span data-i18n="info.location">G4S Secure Solutions · Cumilla Branch</span>
           </p>
 
           <div id="info-panel-portal" class="info-tab-panel">
-            <div class="info-mint-box">
+            <div class="info-mint-box" data-i18n="info.portalBox">
               Built for G4S Cumilla Branch personnel to verify Clock Numbers, check service length up to month-end, and submit Provident Fund inclusion records accurately.
             </div>
             <div class="info-stats-row">
               <div class="info-stat-card">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <strong>Clock</strong>
-                <span>Instant Lookup</span>
+                <strong data-i18n="info.statClockTitle">Clock</strong>
+                <span data-i18n="info.statClockSub">Instant Lookup</span>
               </div>
               <div class="info-stat-card">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-                <strong>Month End</strong>
-                <span>Service Cutoff</span>
+                <strong data-i18n="info.statMonthTitle">Month End</strong>
+                <span data-i18n="info.statMonthSub">Service Cutoff</span>
               </div>
               <div class="info-stat-card">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-                <strong>Live Sheet</strong>
-                <span>Cloud Record</span>
+                <strong data-i18n="info.statSheetTitle">Live Sheet</strong>
+                <span data-i18n="info.statSheetSub">Cloud Record</span>
               </div>
             </div>
           </div>
 
           <div id="info-panel-tools" class="info-tab-panel hidden">
-            <div class="info-mint-box">
+            <div class="info-mint-box" data-i18n="info.toolsBox">
               Includes smart Bangla NID card scanning and ready-to-print ID Card forms for fast branch processing and sharing.
             </div>
             <div class="info-stats-row">
               <div class="info-stat-card">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="11" r="2.2"/></svg>
-                <strong>2 per Page</strong>
-                <span>ID Card Form</span>
+                <strong data-i18n="info.statIdTitle">2 per Page</strong>
+                <span data-i18n="info.statIdSub">ID Card Form</span>
               </div>
               <div class="info-stat-card">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><circle cx="12" cy="12" r="3"/></svg>
-                <strong>Smart Scan</strong>
-                <span>NID Auto-Fill</span>
+                <strong data-i18n="info.statScanTitle">Smart Scan</strong>
+                <span data-i18n="info.statScanSub">NID Auto-Fill</span>
               </div>
               <div class="info-stat-card">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
-                <strong>Official Form</strong>
-                <span>Ready to Print</span>
+                <strong data-i18n="info.statFormTitle">Official Form</strong>
+                <span data-i18n="info.statFormSub">Ready to Print</span>
               </div>
             </div>
           </div>
 
-          <p class="info-stack-line">Employee Verification · Provident Fund · Smart NID Scan · Easy Print</p>
+          <p class="info-stack-line" data-i18n="info.stackLine">Employee Verification · Provident Fund · Smart NID Scan · Easy Print</p>
 
           <div class="info-quick-grid">
             <a href="#portal" class="info-quick-btn" data-info-nav="#portal">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <span>PF Lookup</span>
+              <span data-i18n="info.qLookup">PF Lookup</span>
             </a>
             <a href="#tools-id-card" class="info-quick-btn" data-info-nav="#tools-id-card">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
-              <span>ID Card Form</span>
+              <span data-i18n="info.qIdCard">ID Card Form</span>
             </a>
             <a href="#tools-download" class="info-quick-btn" data-info-nav="#tools-download">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>PF PDF Form</span>
+              <span data-i18n="info.qPdfForm">PF PDF Form</span>
             </a>
             <a id="info-download-app-btn" href="https://github.com/g4scumilla/PF/releases/latest/download/app-release.apk" target="_blank" rel="noopener noreferrer" class="info-quick-btn">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span id="info-download-app-label">Download App</span>
+              <span id="info-download-app-label" data-i18n="info.qDownloadApp">Download App</span>
             </a>
             <a href="#tools-attendance" class="info-quick-btn" data-info-nav="#tools-attendance">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/></svg>
-              <span>Attendance</span>
-              <span class="menu-flag menu-flag-upcoming">Soon</span>
+              <span data-i18n="info.qAttendance">Attendance</span>
+              <span class="menu-flag menu-flag-upcoming" data-i18n="tools.att.soonFlag">Soon</span>
             </a>
             <a href="https://kaficumilla.shop" target="_blank" rel="noopener noreferrer" class="info-quick-btn">
               <svg class="btn-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-              <span>Abdullahil Kuafi</span>
+              <span data-i18n="info.qDev">Abdullahil Kuafi</span>
             </a>
           </div>
 
-          <button type="button" id="close-portal-info-btn" class="btn btn-primary info-modal-close-full">Close</button>
-          <p class="info-modal-foot">G4S Cumilla Branch · Provident Fund Inclusion Portal</p>
+          <button type="button" id="close-portal-info-btn" class="btn btn-primary info-modal-close-full" data-i18n="info.closeBtn">Close</button>
+          <p class="info-modal-foot" data-i18n="info.foot">G4S Cumilla Branch · Provident Fund Inclusion Portal</p>
         </div>
       </div>
     </div>
