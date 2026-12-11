@@ -225,8 +225,35 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        webView.addJavascriptInterface(BlobDownloadBridge(), "AndroidBlobBridge")
+
         webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             if (url.isNullOrBlank()) return@DownloadListener
+            if (url.startsWith("blob:") || url.startsWith("data:")) {
+                val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType ?: "application/pdf")
+                val safeName = (if ((mimeType ?: "").contains("pdf", true) && !guessedName.endsWith(".pdf", true)) {
+                    "G4S-ID-Cards.pdf"
+                } else {
+                    guessedName
+                }).replace("'", "")
+                val safeMime = (mimeType ?: "application/pdf").replace("'", "")
+                val safeUrl = url.replace("'", "\\'")
+                val js = """
+                    (function() {
+                      fetch('$safeUrl').then(function(r) { return r.blob(); }).then(function(blob) {
+                        var reader = new FileReader();
+                        reader.onloadend = function() {
+                          if (window.AndroidBlobBridge && reader.result) {
+                            window.AndroidBlobBridge.saveBase64File(reader.result, '$safeName', '$safeMime');
+                          }
+                        };
+                        reader.readAsDataURL(blob);
+                      }).catch(function() {});
+                    })();
+                """.trimIndent()
+                webView.evaluateJavascript(js, null)
+                return@DownloadListener
+            }
             if (url.startsWith("http://") || url.startsWith("https://")) {
                 try {
                     val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
@@ -248,6 +275,36 @@ class MainActivity : AppCompatActivity() {
                 openExternalUri(Uri.parse(url))
             }
         })
+    }
+
+    private inner class BlobDownloadBridge {
+        @android.webkit.JavascriptInterface
+        fun saveBase64File(dataUrl: String, fileName: String, mimeType: String) {
+            runOnUiThread {
+                try {
+                    val base64Part = dataUrl.substringAfter(",", dataUrl)
+                    val bytes = android.util.Base64.decode(base64Part, android.util.Base64.DEFAULT)
+                    val outDir = File(cacheDir, "camera").apply { mkdirs() }
+                    val cleanName = fileName.ifBlank { "document.pdf" }.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                    val outFile = File(outDir, cleanName)
+                    outFile.writeBytes(bytes)
+
+                    val uri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        outFile
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType.ifBlank { "application/pdf" }
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "Share or Save $cleanName"))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not save file.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun launchFileChooser(params: WebChromeClient.FileChooserParams?, allowCamera: Boolean) {
