@@ -1837,9 +1837,26 @@ function initIdCardTool() {
       });
     }
 
+    if (fields.name && fields.name.input) {
+      fields.name.input.addEventListener('input', () => {
+        const val = fields.name.input.value;
+        const cleaned = val.replace(/[A-Za-z]/g, '');
+        if (val !== cleaned) {
+          fields.name.input.value = cleaned;
+        }
+        syncIdCardSlotToSheet(slot, fields);
+      });
+    }
+
     if (fields.address && fields.address.input) {
       fields.address.input.addEventListener('input', () => {
         delete fields.address.input.dataset.aiFilled;
+        const val = fields.address.input.value;
+        const cleaned = val.replace(/[A-Za-z]/g, '');
+        if (val !== cleaned) {
+          fields.address.input.value = cleaned;
+        }
+        syncIdCardSlotToSheet(slot, fields);
       });
     }
 
